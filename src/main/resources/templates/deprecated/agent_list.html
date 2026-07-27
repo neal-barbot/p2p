@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent管理 - 芯片分析平台</title>
+    <style>
+        :root {
+            --primary: #071426;
+            --secondary: #0a1a2f;
+            --accent: #64ffda;
+            --text: #e6f1ff;
+            --text-light: #8892b0;
+            --card: rgba(23, 42, 69, 0.7);
+            --success: #4CAF50;
+            --warning: #FF9800;
+            --danger: #F44336;
+        }
+
+        /* 使用与现有页面一致的样式 */
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .page-header {
+            text-align: center;
+            margin: 3rem 0;
+        }
+
+        .page-header h1 {
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .page-header p {
+            color: var(--text-light);
+            font-size: 1.2rem;
+        }
+
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .agent-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 2rem;
+            border: 1px solid rgba(100, 255, 218, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .agent-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent);
+            box-shadow: 0 10px 30px rgba(100, 255, 218, 0.2);
+        }
+
+        .agent-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .agent-name {
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin: 0;
+        }
+
+        .agent-status {
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .status-active {
+            background: var(--success);
+            color: white;
+        }
+
+        .status-inactive {
+            background: var(--warning);
+            color: white;
+        }
+
+        .agent-description {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .agent-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .meta-item {
+            text-align: center;
+        }
+
+        .meta-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 0.3rem;
+        }
+
+        .meta-value {
+            font-size: 1rem;
+            color: var(--text);
+        }
+
+        .agent-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: var(--primary);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .create-agent-btn {
+            display: inline-block;
+            background: var(--accent);
+            color: var(--primary);
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: bold;
+            margin: 2rem 0;
+            transition: all 0.3s;
+        }
+
+        .create-agent-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(100, 255, 218, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏（复用现有样式） -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <div class="logo">
+                <a href="/">芯片分析平台</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/">首页</a></li>
+                <li><a href="/blog/list">博客</a></li>
+                <li><a href="/industry/analyze">行业分析</a></li>
+                <li><a href="/about">关于我们</a></li>
+                <li><a href="/agent/list" class="active">Agent管理</a></li>
+            </ul>
+            <div class="mobile-menu-btn">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Agent管理平台</h1>
+            <p>快速创建、配置和管理您的AI Agent</p>
+            <a href="/agent/create" class="create-agent-btn">+ 创建新Agent</a>
+        </div>
+
+        <div class="agent-grid">
+            <!-- Agent卡片将在这里动态生成 -->
+            <div th:each="agent : ${agents}" class="agent-card">
+                <div class="agent-header">
+                    <h3 class="agent-name" th:text="${agent.name}">Agent名称</h3>
+                    <span th:class="${agent.status == 'active'} ? 'agent-status status-active' : 'agent-status status-inactive'"
+                          th:text="${agent.status == 'active'} ? '运行中' : '已停用'">状态</span>
+                </div>
+                <p class="agent-description" th:text="${agent.description}">Agent描述信息</p>
+
+                <div class="agent-meta">
+                    <div class="meta-item">
+                        <div class="meta-label">模型</div>
+                        <div class="meta-value" th:text="${agent.model}">gpt-4</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">架构</div>
+                        <div class="meta-value" th:text="${agent.architecture}">ReAct</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">温度</div>
+                        <div class="meta-value" th:text="${agent.temperature}">0.7</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">最大Token</div>
+                        <div class="meta-value" th:text="${agent.maxTokens}">4000</div>
+                    </div>
+                </div>
+
+                <div class="agent-actions">
+                    <button class="btn btn-secondary" th:onclick="|toggleAgent(${agent.id})|">切换状态</button>
+                    <a th:href="@{/agent/edit/{id}(id=${agent.id})}" class="btn btn-primary">编辑</a>
+                    <button class="btn btn-danger" th:onclick="|deleteAgent(${agent.id})|">删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚（复用现有样式） -->
+    <footer class="footer">
+        <!-- 页脚内容 -->
+    </footer>
+
+    <script>
+        function toggleAgent(id) {
+            if (confirm('确定要切换Agent状态吗？')) {
+                fetch(`/agent/toggle/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                });
+            }
+        }
+
+        function deleteAgent(id) {
+            if (confirm('确定要删除这个Agent吗？此操作不可恢复。')) {
+                fetch(`/agent/delete/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

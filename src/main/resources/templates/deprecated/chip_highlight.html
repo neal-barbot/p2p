@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能芯片卖点提炼助手</title>
+    <link rel="stylesheet" href="/css/chip/chip_compare.css">
+    <link rel="stylesheet" href="/css/editormd.min.css">
+</head>
+<body>
+<!-- 侧边栏 -->
+<div class="sidebar">
+    <h2>🛠️ 分析设置</h2>
+    <!-- API 选择 -->
+    <h3>💻 大模型API选择</h3>
+    <div class="api-input">
+        <div class="api-model-selection">
+            <label for="apiModelDropdown">选择API模型:</label>
+            <select id="apiModelDropdown" class="styled-dropdown">
+                <option value="gpt-4o">openai-gpt4o</option>
+                <option value="deepseek-chat">deepseek官方</option>
+                <option value="deepseek-v3-2-251201">deepseek火山引擎</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- 输出格式 -->
+    <h3>📊 输出格式</h3>
+    <div class="output-format">
+        <label><input type="checkbox" value="markdown" class="format" checked> Markdown</label>
+        <label><input type="checkbox" value="json" class="format"> JSON</label>
+        <label><input type="checkbox" value="excel" class="format"> Excel</label>
+    </div>
+
+    <!-- Prompt 输入框 -->
+    <div class="prompt-input">
+        <label for="prompt-text"><strong>🔍 Prompt</strong></label>
+        <textarea id="prompt-text" rows="20" placeholder="在此输入分析使用的 Prompt..." style="width: 100%; resize: none; padding: 10px; border-radius: 5px; border: 1px solid #ddd; text-align: left">
+# 芯片卖点提炼任务
+
+请分析上传的芯片Datasheet，提取并总结该芯片的核心卖点和技术优势。
+
+## 分析要求：
+
+1. **核心性能指标**
+   - 主频/时钟频率
+   - 功耗表现
+   - 处理能力
+   - 内存配置
+
+2. **技术特色**
+   - 架构创新
+   - 特殊功能模块
+   - 工艺制程优势
+   - 集成度
+
+3. **应用场景**
+   - 目标市场
+   - 适用领域
+   - 竞争优势
+
+4. **差异化优势**
+   - 相比竞品的独特卖点
+   - 成本效益
+   - 可靠性表现
+
+## 输出格式要求：
+- 使用Markdown格式
+- 结构清晰，层次分明
+- 重点突出，数据支撑
+- 工程实用性强</textarea>
+    </div>
+
+    <!-- Temperature 填写框 -->
+    <div class="temperature-input">
+        <label for="temperature"><strong>🌡️ Temperature</strong></label>
+        <input type="number" id="temperature" value="0.3" min="0" max="1" step="0.1"
+               style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-bottom: 10px;">
+    </div>
+
+    <!-- Max Tokens 填写框 -->
+    <div class="max-tokens-input">
+        <label for="max-tokens"><strong>🧮 Max Tokens</strong></label>
+        <input type="number" id="max-tokens" value="8192" min="1" step="1"
+               style="width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ddd; margin-bottom: 10px;">
+    </div>
+
+    <!-- 添加流式传输选项 -->
+    <div class="streaming-option">
+        <label>
+            <input type="checkbox" id="streaming-checkbox" checked>
+            <strong>🌊 流式传输</strong>
+        </label>
+    </div>
+
+    <hr>
+    <h3>📌 关于</h3>
+    <p>支持硬件工程师快速提取芯片核心卖点，上传芯片PDF自动生成卖点分析报告。</p>
+</div>
+
+<!-- 主内容区 -->
+<div class="main-content">
+    <h1 class="main-header">💎 智能芯片卖点提炼助手</h1>
+    <h2 class="sub-header">📤 上传芯片数据表</h2>
+
+    <!-- 上传文件区域 -->
+    <div class="upload-area">
+        <input type="file" id="file-upload" multiple accept=".pdf">
+        <div class="file-list"></div>
+    </div>
+
+    <!-- 分析按钮 -->
+    <button class="analyze-btn" disabled>
+        <span class="button-text">🔍 开始提炼</span>
+        <i class="fa fa-spinner fa-spin" style="display: none; margin-left: 5px;"></i>
+    </button>
+
+    <!-- 进度条 -->
+    <div class="progress-bar">
+        <div class="progress"></div>
+    </div>
+
+    <!-- 结果显示 -->
+    <div class="result-container">
+        <!-- Tab 标题 -->
+        <div class="tab-header">
+            <button class="tab-item active" data-tab="markdown">Markdown编辑</button>
+            <button class="tab-item" data-tab="report">卖点报告</button>
+            <button class="tab-item" data-tab="recent">最近提炼记录</button>
+        </div>
+
+        <!-- Tab 内容 -->
+        <div class="tab-content">
+            <!-- Markdown编辑区域 -->
+            <div class="tab-pane active" id="markdown-panel">
+                <div id="content-editor"></div>
+            </div>
+
+            <!-- 卖点报告内容 -->
+            <div class="tab-pane" id="report-panel">
+                <p>这里是卖点分析报告内容。</p>
+            </div>
+
+            <!-- 最近调用结果内容 -->
+            <div class="tab-pane" id="recent-panel">
+                <p>这里是最近卖点提炼历史结果列表。</p>
+            </div>
+        </div>
+    </div>
+
+    <textarea style="display:none;" id="content_hidden"></textarea>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@3.0.7/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+
+<script src="/js/editormd.min.js"></script>
+<script src="/js/chip/chip_highlight.js"></script>
+
+</body>
+</html>

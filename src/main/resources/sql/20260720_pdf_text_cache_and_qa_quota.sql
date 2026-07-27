@@ -1,0 +1,24 @@
+-- PDFBox text cache + QA daily free quota (MySQL 5.7 compatible)
+
+CREATE TABLE IF NOT EXISTS pdf_text_cache (
+  id BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  file_md5 CHAR(32) NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  text_content MEDIUMTEXT,
+  status TINYINT NOT NULL DEFAULT 1 COMMENT '0-success 1-parsing 2-failed',
+  error_msg VARCHAR(512) DEFAULT NULL,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modify_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_file_md5 (file_md5),
+  KEY idx_file_name (file_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS qa_daily_quota (
+  id BIGINT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  quota_date DATE NOT NULL,
+  used_count INT NOT NULL DEFAULT 0,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modify_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uk_user_date (user_id, quota_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,0 +1,278 @@
+user  www www;
+worker_processes auto;
+error_log  /www/wwwlogs/nginx_error.log  crit;
+pid        /www/server/nginx/logs/nginx.pid;
+worker_rlimit_nofile 51200;
+
+stream {
+    log_format tcp_format '$time_local|$remote_addr|$protocol|$status|$bytes_sent|$bytes_received|$session_time|$upstream_addr|$upstream_bytes_sent|$upstream_bytes_received|$upstream_connect_time';
+
+    access_log /www/wwwlogs/tcp-access.log tcp_format;
+    error_log /www/wwwlogs/tcp-error.log;
+    include /www/server/panel/vhost/nginx/tcp/*.conf;
+}
+
+events
+    {
+        use epoll;
+        worker_connections 51200;
+        multi_accept on;
+    }
+
+http
+    {
+        include       mime.types;
+		#include luawaf.conf;
+
+		include proxy.conf;
+        lua_package_path "/www/server/nginx/lib/lua/?.lua;;";
+
+        default_type  application/octet-stream;
+
+        server_names_hash_bucket_size 512;
+        client_header_buffer_size 32k;
+        large_client_header_buffers 4 32k;
+        client_max_body_size 50m;
+
+        sendfile   on;
+        tcp_nopush on;
+
+        keepalive_timeout 60;
+
+        tcp_nodelay on;
+
+        fastcgi_connect_timeout 300;
+        fastcgi_send_timeout 300;
+        fastcgi_read_timeout 300;
+        fastcgi_buffer_size 64k;
+        fastcgi_buffers 4 64k;
+        fastcgi_busy_buffers_size 128k;
+        fastcgi_temp_file_write_size 256k;
+		fastcgi_intercept_errors on;
+
+        gzip on;
+        gzip_min_length  1k;
+        gzip_buffers     4 16k;
+        gzip_http_version 1.1;
+        gzip_comp_level 2;
+        gzip_types     text/plain application/javascript application/x-javascript text/javascript text/css application/xml application/json image/jpeg image/gif image/png font/ttf font/otf image/svg+xml application/xml+rss text/x-js;
+        gzip_vary on;
+        gzip_proxied   expired no-cache no-store private auth;
+        gzip_disable   "MSIE [1-6]\.";
+
+        limit_conn_zone $binary_remote_addr zone=perip:10m;
+		limit_conn_zone $server_name zone=perserver:10m;
+
+        server_tokens off;
+        access_log off;
+
+server
+    {
+        listen 80;
+        server_name chatbarbot.com;
+
+        index index.html index.htm index.php;
+        root  /www/server/phpmyadmin;
+            location ~ /tmp/ {
+                return 403;
+            }
+
+        #error_page   404   /404.html;
+        include enable-php.conf;
+
+        location ~ .*\.(gif|jpg|jpeg|png|bmp|swf)$
+        {
+            expires      30d;
+        }
+
+        location ~ .*\.(js|css)?$
+        {
+            expires      12h;
+        }
+
+        location ~ /\.
+        {
+            deny all;
+        }
+
+        access_log  /www/wwwlogs/access.log;
+    }
+include /www/server/panel/vhost/nginx/*.conf;
+}
+
+
+
+
+
+user  www www;
+worker_processes auto;
+error_log  /www/wwwlogs/nginx_error.log  crit;
+pid        /www/server/nginx/logs/nginx.pid;
+worker_rlimit_nofile 51200;
+
+stream {
+    log_format tcp_format '$time_local|$remote_addr|$protocol|$status|$bytes_sent|$bytes_received|$session_time|$upstream_addr|$upstream_bytes_sent|$upstream_bytes_received|$upstream_connect_time';
+
+    access_log /www/wwwlogs/tcp-access.log tcp_format;
+    error_log /www/wwwlogs/tcp-error.log;
+    include /www/server/panel/vhost/nginx/tcp/*.conf;
+}
+
+events
+{
+    use epoll;
+    worker_connections 51200;
+    multi_accept on;
+}
+
+http
+{
+    include       mime.types;
+    include proxy.conf;
+    lua_package_path "/www/server/nginx/lib/lua/?.lua;;";
+
+    default_type  application/octet-stream;
+
+    server_names_hash_bucket_size 512;
+    client_header_buffer_size 32k;
+    large_client_header_buffers 4 32k;
+    client_max_body_size 50m;
+
+    sendfile   on;
+    tcp_nopush on;
+
+    keepalive_timeout 60;
+    tcp_nodelay on;
+
+    fastcgi_connect_timeout 300;
+    fastcgi_send_timeout 300;
+    fastcgi_read_timeout 300;
+    fastcgi_buffer_size 64k;
+    fastcgi_buffers 4 64k;
+    fastcgi_busy_buffers_size 128k;
+    fastcgi_temp_file_write_size 256k;
+    fastcgi_intercept_errors on;
+
+    gzip on;
+    gzip_min_length  1k;
+    gzip_buffers     4 16k;
+    gzip_http_version 1.1;
+    gzip_comp_level 2;
+    gzip_types     text/plain application/javascript application/x-javascript text/javascript text/css application/xml application/json image/jpeg image/gif image/png font/ttf font/otf image/svg+xml application/xml+rss text/x-js;
+    gzip_vary on;
+    gzip_proxied   expired no-cache no-store private auth;
+    gzip_disable   "MSIE [1-6]\.";
+
+    limit_conn_zone $binary_remote_addr zone=perip:10m;
+    limit_conn_zone $server_name zone=perserver:10m;
+
+    server_tokens off;
+    access_log off;
+
+    # ===================== 1. 80端口配置：强制重定向到443 =====================
+    server
+    {
+        listen 80;
+        listen [::]:80;  # 兼容IPv6
+        server_name chatbarbot.com;  # 替换为你的域名
+
+        # 强制重定向所有HTTP请求到HTTPS
+        rewrite ^(.*)$ https://$host$1 permanent;
+
+        # 日志配置（可选）
+        access_log  /www/wwwlogs/chatbarbot_http_access.log;
+        error_log   /www/wwwlogs/chatbarbot_http_error.log;
+    }
+
+    # ===================== 2. 443端口配置：HTTPS + 反向代理Spring Boot =====================
+    server
+    {
+        listen 443 ssl http2;
+        listen [::]:443 ssl http2;  # 兼容IPv6
+        server_name chatbarbot.com;  # 替换为你的域名
+
+        # ===================== SSL证书配置（核心） =====================
+        # 替换为你从JKS转换后的证书路径
+        ssl_certificate      /www/server/panel/vhost/cert/chatbarbot.com/chatbarbot.crt;  # 公钥（PEM/CRT格式）
+        ssl_certificate_key  /www/server/panel/vhost/cert/chatbarbot.com/chatbarbot.key;  # 私钥（KEY格式）
+
+        # SSL安全配置（禁用低版本协议，增强安全性）
+        ssl_protocols TLSv1.2 TLSv1.3;
+        ssl_prefer_server_ciphers on;
+        ssl_ciphers ECDHE-RSA-AES256-GCM-SHA512:DHE-RSA-AES256-GCM-SHA512:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-CHACHA20-POLY1305;
+
+        # SSL会话缓存（提升性能）
+        ssl_session_cache shared:SSL:10m;
+        ssl_session_timeout 10m;
+        ssl_session_tickets off;
+
+        # HSTS配置（强制浏览器后续仅用HTTPS访问，可选）
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options DENY;
+        add_header X-Content-Type-Options nosniff;
+
+        # ===================== 反向代理配置（指向Spring Boot HTTP端口） =====================
+        location / {
+            # 替换为你的Spring Boot端口（如8080，已移除HTTPS的端口）
+            proxy_pass http://127.0.0.1:8080;
+
+            # 关键请求头：保证Spring Boot能获取真实IP/域名/协议
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;  # 告诉Spring Boot原请求是HTTPS
+
+            # 超时配置（避免请求卡顿）
+            proxy_connect_timeout 60s;
+            proxy_read_timeout 60s;
+            proxy_send_timeout 60s;
+
+            # 缓冲区配置（提升大请求处理效率）
+            proxy_buffer_size 32k;
+            proxy_buffers 4 32k;
+            proxy_busy_buffers_size 64k;
+        }
+
+        # ===================== 静态资源缓存（可选，优化性能） =====================
+        location ~ .*\.(gif|jpg|jpeg|png|bmp|swf|ico)$ {
+            proxy_pass http://127.0.0.1:8080;
+            expires 30d;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
+        location ~ .*\.(js|css)?$ {
+            proxy_pass http://127.0.0.1:8080;
+            expires 12h;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
+        # 日志配置
+        access_log  /www/wwwlogs/chatbarbot_https_access.log;
+        error_log   /www/wwwlogs/chatbarbot_https_error.log;
+    }
+
+    # ===================== 3. 保留phpmyadmin访问（可选，按需保留） =====================
+    server
+    {
+        listen 80;
+        listen [::]:80;
+        server_name phpmyadmin.chatbarbot.com;  # 子域名访问phpmyadmin
+
+        index index.html index.htm index.php;
+        root  /www/server/phpmyadmin;
+
+        location ~ /tmp/ {
+            return 403;
+        }
+
+        include enable-php.conf;
+
+        access_log  /www/wwwlogs/phpmyadmin_access.log;
+        error_log   /www/wwwlogs/phpmyadmin_error.log;
+    }
+
+    # 宝塔面板默认包含的虚拟主机配置
+    include /www/server/panel/vhost/nginx/*.conf;
+}

@@ -1,0 +1,7 @@
+.git
+.idea
+.cursor
+target
+node_modules
+*.log
+files

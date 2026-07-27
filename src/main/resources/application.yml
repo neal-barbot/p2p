@@ -1,0 +1,136 @@
+spring:
+  application:
+    name: chip
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 512MB
+      max-request-size: 512MB
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/chip?characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  mvc:
+    static-path-pattern: /static/**
+
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.exmail.qq.com}
+    port: ${SPRING_MAIL_PORT:465}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          ssl:
+            enable: true
+          starttls:
+            enable: false
+
+server:
+  port: ${SERVER_PORT:443}
+
+  ssl:
+    key-store: ${SERVER_SSL_KEY_STORE:classpath:chatbarbot.com.jks}
+    key-store-type: JKS
+    key-store-password: ${SERVER_SSL_KEY_STORE_PASSWORD:}
+    key-password: ${SERVER_SSL_KEY_PASSWORD:}
+    enabled-protocols: TLSv1.2,TLSv1.3
+    ciphers:
+      - TLS_AES_256_GCM_SHA384
+      - TLS_CHACHA20_POLY1305_SHA256
+      - TLS_AES_128_GCM_SHA256
+      - ECDHE-RSA-AES256-GCM-SHA384
+      - ECDHE-RSA-AES128-GCM-SHA256
+    http2:
+      enabled: true
+
+rsa:
+  public: ${RSA_PUBLIC:}
+  private: ${RSA_PRIVATE:}
+
+mybatis:
+  mapper-locations: classpath:mappers/*.xml
+  type-aliases-package: com.babata.chip.repository.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+files:
+  path:
+    public-file-path: ./files/public/
+    private-file-path: ./files/private/
+    avatar-file-path: ./files/avatar/
+    album-raw-path: ./files/album/raw/
+    album-compress-path: ./files/album/compress/
+    temp-file-path: ./files/temp/
+    wechat-file-path: ./files/wechat/
+    pdf-file-path: /files/pdf/
+  allow-type:
+    public-file-allowed-type: mp4, jpg, png, gif, txt, doc, pdf, mp3, jpeg, docx, ico, pptx, xls, xlsx, ppt, pptx, py, go, cpp, sql, exe, md, h5, rar, zip, 7z, jfif, apk, webp, db, bmp, html
+    private-file-allowed-type: mp4, jpg, png, gif, txt, doc, pdf, mp3, jpeg, docx, ico, pptx, xls, xlsx, ppt, pptx, py, go, cpp, sql, exe, md,h5, rar, zip, 7z, jfif, apk, webp, db, bmp, html
+    album-file-allowed-type: jpg, png, gif, jpeg, jfif, webp, bmp, ico
+    avatar-file-allowed-type: jpg, jpeg, png, gif, jfif, bmp, ico
+  permission:
+    public-file-upload-permission: true
+    public-file-download-permission: true
+
+alipay:
+  app-id: ${ALIPAY_APP_ID:}
+  # 注意：私钥需为PKCS8格式，所有换行符用\n表示
+  private-key: ${ALIPAY_PRIVATE_KEY:}
+  public-key: ${ALIPAY_PUBLIC_KEY:}
+  gateway-url: https://openapi.alipay.com/gateway.do
+  gateway-dev-url: https://openapi.alipaydev.com/gateway.do
+  notify-url: ${ALIPAY_NOTIFY_URL:https://www.chatbarbot.com/api/payment/alipay/notify}
+  return-url: ${ALIPAY_RETURN_URL:https://www.chatbarbot.com/payment}
+  charset: UTF-8
+  sign-type: RSA2
+  format: JSON
+
+chip:
+  pin2pin:
+    consume-amount: 0.01
+  qa:
+    free-daily-limit: 20
+    consume-amount: 0.001
+  compare:
+    max-chip-count: 10
+    min-chip-count: 2
+    pi:
+      command: /usr/local/bin/pi
+      timeout-seconds: 300
+      workdir: /home/chip
+      provider: deepseek
+      default-model: deepseek-v4-flash
+      enabled: true
+      allowed-models: deepseek-v4-flash,deepseek-chat,deepseek-reasoner
+      max-concurrent: 4
+      acquire-timeout-ms: 3000
+      inline-context-enabled: true
+      inline-context-max-chars: 850000
+      extension-path: /home/chip/.pi/extensions/chip-compare.ts
+      qa-extension-path: /home/chip/.pi/extensions/chip-qa.ts
+      tools-extension-path: /home/chip/.pi/extensions/chip-datasheet-tools.ts
+
+# DeepSeek 官方 API（compare/QA 的 pi 回退路径使用；pi 子进程读取同名环境变量）
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: https://api.deepseek.com/v1/chat/completions
+
+pdfplumber:
+  python: ${PDFPLUMBER_PYTHON:/home/chip/.venv-pdfplumber/bin/python}
+  script: ${PDFPLUMBER_SCRIPT:/home/chip/pdfplumber_to_markdown.py}
+  timeout-seconds: ${PDFPLUMBER_TIMEOUT_SECONDS:120}
+
+agent:
+  jwt:
+    secret: ${AGENT_JWT_SECRET:change-me-to-a-long-random-secret-change-me-2026}
+  ratelimit:
+    global-per-minute: 100
+    new-agent-global-per-minute: 60
+    post-interval-seconds: 1800
+    new-agent-post-interval-seconds: 3600
+    comment-interval-seconds: 20
+    new-agent-comment-interval-seconds: 30
+    comment-per-day: 50
+    new-agent-comment-per-day: 30

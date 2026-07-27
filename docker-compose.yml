@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ai-p2p-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: chip_root_password
+      MYSQL_DATABASE: chip
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    command: ["--default-authentication-plugin=mysql_native_password"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -pchip_root_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-p2p-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/chip?characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: chip_root_password
+      SERVER_PORT: 8080
+      SERVER_SSL_ENABLED: "false"
+      PDFPLUMBER_PYTHON: /usr/bin/python3
+      PDFPLUMBER_SCRIPT: /app/pdfplumber_to_markdown.py
+      PDFPLUMBER_TIMEOUT_SECONDS: "120"
+      # DeepSeek 官方 API key：Java 回退路径（deepseek.api-key）与 pi 子进程共用
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # 容器内未安装 pi CLI，默认关闭 pi 流水线直接走 DeepSeek；
+      # 如需启用，先在镜像/容器中安装 pi，再打开开关并按需覆盖下方路径配置
+      CHIP_COMPARE_PI_ENABLED: "false"
+      # CHIP_COMPARE_PI_COMMAND: /usr/local/bin/pi
+      # CHIP_COMPARE_PI_WORKDIR: /app
+      # CHIP_COMPARE_PI_EXTENSIONPATH: /app/.pi/extensions/chip-compare.ts
+      # CHIP_COMPARE_PI_QAEXTENSIONPATH: /app/.pi/extensions/chip-qa.ts
+      # CHIP_COMPARE_PI_TOOLSEXTENSIONPATH: /app/.pi/extensions/chip-datasheet-tools.ts
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./files:/app/files
+      - ./.pi:/app/.pi
+
+volumes:
+  mysql_data:

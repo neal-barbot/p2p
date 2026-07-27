@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关于我们 | BARBOT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        h1, h2, h3, h4, h5, h6, .logo, .btn {
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        :root {
+            --primary: #faf9f5;
+            --secondary: #f5f4ef;
+            --accent: #d97757;
+            --text: #141413;
+            --text-light: #787773;
+            --card: #ffffff;
+            --highlight: #e8e6dc;
+        }
+
+        body {
+            background-color: var(--primary);
+            color: var(--text);
+            background-image: radial-gradient(circle at 10% 20%, rgba(232, 230, 220, 0.8) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(232, 230, 220, 0.8) 0%, transparent 20%);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 电路板纹理 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(208, 206, 196, 0.35) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(208, 206, 196, 0.35) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background-color: rgba(250, 249, 245, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(20, 20, 19, 0.08);
+            border-bottom: 1px solid #d0cec4;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .logo i {
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--accent);
+        }
+
+        .nav-links a::after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        /* 移动端导航菜单 */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1.8rem;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 320px;
+            height: 100vh;
+            background: var(--primary);
+            box-shadow: -5px 0 15px rgba(20, 20, 19, 0.1);
+            z-index: 1000;
+            transition: right 0.4s ease-in-out;
+            padding: 6rem 2rem 2rem;
+            overflow-y: auto;
+        }
+
+        .mobile-menu.active {
+            right: 0;
+        }
+
+        .mobile-nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .mobile-nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 1.2rem;
+            padding: 0.8rem 1rem;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .mobile-nav-links a:hover,
+        .mobile-nav-links a.active {
+            color: var(--accent);
+            background: rgba(217, 119, 87, 0.1);
+        }
+
+        .mobile-menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s;
+        }
+
+        .mobile-menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+
+        /* 页面标题 */
+        .page-header {
+            min-height: 60vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 2rem;
+            padding-top: 7rem;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, rgba(250, 249, 245, 0.9), rgba(245, 244, 239, 0.7));
+        }
+
+        .page-header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #d97757, #6a9bcc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .page-header p {
+            font-size: 1.3rem;
+            max-width: 700px;
+            color: var(--text-light);
+        }
+
+        /* 内容区域 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 5rem 2rem;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .section-title h2 {
+            font-size: 2.5rem;
+            color: var(--text);
+            display: inline-block;
+            position: relative;
+        }
+
+        .section-title h2::after {
+            content: "";
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .section-intro {
+            max-width: 1000px;
+            margin: 0 auto 4rem;
+            text-align: center;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-light);
+        }
+
+        /* 关于内容 */
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin-bottom: 5rem;
+        }
+
+        .about-text {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .about-text h3 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        .about-text p {
+            color: var(--text-light);
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .about-image {
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.12);
+            border: 1px solid #d0cec4;
+        }
+
+        .about-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 价值观 */
+        .values {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+
+        .value-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 2.5rem;
+            text-align: center;
+            transition: transform 0.3s;
+            border: 1px solid #d0cec4;
+        }
+
+        .value-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .value-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(217, 119, 87, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+        }
+
+        .value-icon i {
+            color: var(--accent);
+            font-size: 2rem;
+        }
+
+        .value-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--text);
+        }
+
+        .value-card p {
+            color: var(--text-light);
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+
+        /* 团队部分 */
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2.5rem;
+            margin-top: 3rem;
+        }
+
+        .team-member {
+            background: var(--card);
+            border-radius: 10px;
+            overflow: hidden;
+            text-align: center;
+            transition: transform 0.3s;
+            border: 1px solid #d0cec4;
+        }
+
+        .team-member:hover {
+            transform: translateY(-10px);
+        }
+
+        .member-info {
+            padding: 1.5rem;
+        }
+
+        .member-info h3 {
+            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .member-info .position {
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .member-info p {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--card);
+            color: var(--text-light);
+            transition: all 0.3s;
+        }
+
+        .social-links a:hover {
+            background: var(--accent);
+            color: #ffffff;
+            transform: translateY(-5px);
+        }
+
+        /* 页脚 */
+        .footer {
+            background: var(--secondary);
+            padding: 4rem 0 2rem;
+            border-top: 1px solid #d0cec4;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .footer-column h3 {
+            color: var(--accent);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            padding-bottom: 0.5rem;
+        }
+
+        .footer-column h3::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--text-light);
+            margin-bottom: 0.8rem;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+        }
+
+        .footer-social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .footer-social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--card);
+            color: var(--text-light);
+            transition: all 0.3s;
+        }
+
+        .footer-social-links a:hover {
+            background: var(--accent);
+            color: #ffffff;
+            transform: translateY(-5px);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 3rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid #d0cec4;
+            margin-top: 3rem;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 992px) {
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+
+            .about-image {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .page-header h1 {
+                font-size: 2.5rem;
+            }
+
+            .page-header p {
+                font-size: 1.1rem;
+            }
+        }
+
+        /* 芯片动画 */
+        .chip {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(145deg, var(--secondary), var(--primary));
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(217, 119, 87, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: float 6s infinite ease-in-out;
+            z-index: 0;
+            opacity: 0.7;
+            border: 1px solid #d0cec4;
+        }
+
+        .chip i {
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+
+        .chip:nth-child(1) {
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .chip:nth-child(2) {
+            top: 40%;
+            right: 15%;
+            animation-delay: -2s;
+            width: 40px;
+            height: 40px;
+        }
+
+        .chip:nth-child(3) {
+            bottom: 30%;
+            left: 20%;
+            animation-delay: -4s;
+            width: 50px;
+            height: 50px;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+            }
+            50% {
+                transform: translateY(-20px) rotate(5deg);
+            }
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+        }
+
+        /* 回到顶部按钮 */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background: var(--accent);
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 999;
+            box-shadow: 0 5px 15px rgba(217, 119, 87, 0.4);
+        }
+
+        .back-to-top.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar">
+    <a href="/" class="logo">
+        <i class="fas fa-microchip"></i>
+        BARBOT
+    </a>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list">博客文章</a>
+        <a href="/industry_analyze">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about" class="active">关于我们</a>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+</nav>
+
+<!-- 移动端菜单 -->
+<div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list">博客文章</a>
+        <a href="/industry_analyze">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about" class="active">关于我们</a>
+    </div>
+</div>
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+
+<!-- 悬浮芯片 -->
+<div class="chip"><i class="fas fa-microchip"></i></div>
+<div class="chip"><i class="fas fa-cog"></i></div>
+<div class="chip"><i class="fas fa-atom"></i></div>
+
+<!-- 页面头部 -->
+<section class="page-header">
+    <h1>关于BARBOT</h1>
+    <p>BARBOT 构建能真正做事的智能体，把重复、耗时、可验证的工作交给 Agent，让人专注判断与创造。</p>
+</section>
+
+<!-- 关于内容 -->
+<div class="container">
+    <section>
+        <div class="section-title">
+            <h2>我们是谁？</h2>
+        </div>
+        <div class="section-intro">
+            <p>巴巴塔科技（BARBOT）是一家 Agentic AI 公司。我们不是做“会聊天的 Demo”，也不是停在“设计智能体”的概念层——我们构建的是能完成真实工作的 Agent：读文档、调工具、跑流程、交付可落地的结果。</p>
+            <p>我们相信：接下来一两年是智能体时代（Agentic Period）。人人都会做 Agent，真正拉开差距的，是谁的 Agent 更能在真实业务里稳定地把事做完。BARBOT 专注把 Agent 做成可上线、可复用、可度量的产品能力——先在高门槛场景打透，再复制到更多行业与工作流。</p>
+            <p>使命：让每一件值得被自动化的事，更快被做完、做得对、做得可复用。</p>
+        </div>
+
+        <div class="about-content">
+            <div class="about-text">
+                <h3>📌 为什么是现在？</h3>
+                <p>AI 正在从“会回答”走向“会做事”，行业窗口正在打开：</p>
+                <p>1. AI 进入智能体阶段：能调用工具、读材料、执行多步任务的 Agent，正在替代“只会回答问题”的模型；
+                    2. 知识工作高度碎片化：文档多、系统散、决策链路长，靠人堆无法规模化；
+                    3. 竞争窗口很短：所有人都会做 Agent——谁先把“做事能力”做到更稳、更快、更准，谁就有机会建立壁垒；
+                    4. 价值从概念转向交付：客户买的不是智能体故事，而是少花人、少出错、可交付的结果。</p>
+                <p>这正是我们切入的时代窗口。</p>
+            </div>
+            <div class="about-image">
+                <img src="https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?q=80&w=1770" alt="芯片视界团队">
+            </div>
+        </div>
+
+        <div class="about-content">
+            <div class="about-image">
+                <img src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?q=80&w=1770" alt="芯片技术创新">
+            </div>
+            <div class="about-text">
+                <h3>🧠 我们解决的问题</h3>
+                <p>1. 专业岗位（工程/运营/分析等）：重复劳动多、信息检索慢、输出难标准化——Agent 自动读材料、对比、汇总，流式交付可用成果。</p>
+                <p>2. 业务负责人：能力难规模化、依赖少数专家——把专家流程沉淀成 Agent，可复制、可审计。</p>
+                <p>3. 增长与协作团队：内容与决策产能不足——把结论结构化，进入协作与分发链路。</p>
+            </div>
+        </div>
+
+        <div class="about-content">
+            <div class="about-text">
+                <h3>🚀 我们的解决方案</h3>
+                <p>我们打造的是实战型 Agent 体系，而不是通用闲聊机器人：</p>
+                <p>🔨 会干活的 Agent | 接入真实材料与工具，完成多步骤任务并给出可核验结果</p>
+                <p>🧩 可嵌入工作流 | 对话、报告、问答、历史沉淀，进入日常使用而不是一次性演示</p>
+                <p>🌐 可扩展到多场景 | 同一套 Agent 能力，可迁移到不同行业与岗位（技术选型、文档分析、对比决策、客服与运营等）</p>
+                <p>一句话：别人在讨论智能体，我们在让智能体把活干完。</p>
+            </div>
+            <div class="about-image">
+                <img src="https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?q=80&w=1770" alt="芯片视界团队">
+            </div>
+        </div>
+
+
+        <div class="about-content">
+            <div class="about-image">
+                <img src="https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?q=80&w=1770" alt="芯片技术创新">
+            </div>
+            <div class="about-text">
+                <h3>📈 首个落地场景：私家芯探</h3>
+                <p>芯片 datasheet 的 Pin2Pin 对比分析是 BARBOT Agent 能力的第一个打透场景。</p>
+                <p>📊 AI 阅读 datasheet、提取参数、生成结构化对比报告<br>
+                    🚀 1.5个月即获得：26万+阅读，1.1万+转发<br>
+                    👨‍🔧 70%读者来自一线工程师/采购/技术管理岗位<br>
+                </p>
+                <p>同一套能力正在迁移到更多行业与岗位。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 核心价值观 -->
+    <section>
+        <div class="section-title">
+            <h2>核心价值观</h2>
+        </div>
+
+        <div class="values">
+            <div class="value-card">
+                <div class="value-icon">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <h3>做事优先</h3>
+                <p>Agent 的价值不在演示，而在交付。我们以“能否稳定把事做完”作为衡量产品的唯一标准。</p>
+            </div>
+
+            <div class="value-card">
+                <div class="value-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3>场景深耕、能力可迁移</h3>
+                <p>先把一类工作做到极致，再横向复制。在高门槛场景打透，沉淀可复用的 Agent 能力。</p>
+            </div>
+
+            <div class="value-card">
+                <div class="value-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <h3>结果可验证</h3>
+                <p>关键决策必须可追溯、可核对、可复用。每一次输出都经得起检验。</p>
+            </div>
+
+            <div class="value-card">
+                <div class="value-icon">
+                    <i class="fas fa-handshake"></i>
+                </div>
+                <h3>人机协同</h3>
+                <p>Agent 负责吞吐与执行，人负责判断与拍板。让人的经验与 Agent 的效率彼此放大。</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 团队介绍 -->
+    <section>
+        <div class="section-title">
+            <h2>核心团队</h2>
+        </div>
+        <div class="section-intro">
+            <p>我们是一支由芯片工程师、AI专家与内容创作者共同组成的团队，具备原厂理解力、工程实战经验与产品化能力。</p>
+        </div>
+
+        <div class="team-grid">
+            <div class="team-member">
+                <div class="member-info">
+                    <h3>Neal</h3>
+                    <span class="position">联合创始人 & CEO</span>
+                    <p>
+                        芯片销售出身，拥有深厚的客户场景理解力，后转型算法工程师，专注构建国产芯片的内容推荐系统和商业闭环。熟悉EE拆解、芯片替代与数据驱动选型逻辑。</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="team-member">
+                <div class="member-info">
+                    <h3>贺鸣</h3>
+                    <span class="position">联合创始人 & CTO</span>
+                    <p>全栈工程师，曾参与多个AI平台系统架构设计。擅长大模型 API
+                        集成与内容生成管线搭建，是公司AI能力落地的核心推动者。</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="team-member">
+                <div class="member-info">
+                    <h3>赵琦</h3>
+                    <span class="position">FAE总监</span>
+                    <p>
+                        具备十年以上现场应用经验，服务过头部客户的MCU、模拟、功率芯片设计选型工作。熟悉工程师语言，负责技术拆解与内容校准。</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-researchgate"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!--            <div class="team-member">-->
+            <!--                <div class="member-photo">-->
+            <!--                    <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=1376" alt="王芳">-->
+            <!--                </div>-->
+            <!--                <div class="member-info">-->
+            <!--                    <h3>王芳</h3>-->
+            <!--                    <span class="position">内容总监</span>-->
+            <!--                    <p>前ARM技术传播经理，10年芯片行业内容创作经验，主编《芯片设计指南》等专业书籍。</p>-->
+            <!--                    <div class="social-links">-->
+            <!--                        <a href="#"><i class="fab fa-linkedin"></i></a>-->
+            <!--                        <a href="#"><i class="fab fa-medium"></i></a>-->
+            <!--                    </div>-->
+            <!--                </div>-->
+            <!--            </div>-->
+        </div>
+    </section>
+
+    <!-- 成就数据 -->
+    <!--    <section>-->
+    <!--        <div class="section-title">-->
+    <!--            <h2>我们的成就</h2>-->
+    <!--        </div>-->
+
+    <!--        <div class="values">-->
+    <!--            <div class="value-card">-->
+    <!--                <div class="value-icon">-->
+    <!--                    <i class="fas fa-users"></i>-->
+    <!--                </div>-->
+    <!--                <h3>50,000+</h3>-->
+    <!--                <p>专业会员覆盖全球芯片企业工程师、研究人员和管理者</p>-->
+    <!--            </div>-->
+
+    <!--            <div class="value-card">-->
+    <!--                <div class="value-icon">-->
+    <!--                    <i class="fas fa-file-alt"></i>-->
+    <!--                </div>-->
+    <!--                <h3>1,200+</h3>-->
+    <!--                <p>深度技术文章与行业报告，年阅读量超过300万次</p>-->
+    <!--            </div>-->
+
+    <!--            <div class="value-card">-->
+    <!--                <div class="value-icon">-->
+    <!--                    <i class="fas fa-graduation-cap"></i>-->
+    <!--                </div>-->
+    <!--                <h3>2,000+</h3>-->
+    <!--                <p>通过我们培养的芯片设计人才，活跃在产业一线</p>-->
+    <!--            </div>-->
+
+    <!--            <div class="value-card">-->
+    <!--                <div class="value-icon">-->
+    <!--                    <i class="fas fa-handshake"></i>-->
+    <!--                </div>-->
+    <!--                <h3>120+</h3>-->
+    <!--                <p>合作企业与研究机构，包括全球领先的半导体公司</p>-->
+    <!--            </div>-->
+    <!--        </div>-->
+    <!--    </section>-->
+</div>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-column">
+            <h3>BARBOT</h3>
+            <p>
+                巴巴塔科技（BARBOT）是一家 Agentic AI 公司。我们构建能真正做事的智能体：读文档、跑流程、交付可核验结果，把重复且高成本的工作产品化。</p>
+        </div>
+
+        <div class="footer-column">
+            <h3>产品与场景</h3>
+            <div class="footer-links">
+                <a href="/chip/compare/landing">Agent 产品</a>
+                <a href="/chip/compare">Pin2Pin 落地场景</a>
+                <a href="/blog_list">技术博客</a>
+                <a href="/about">关于我们</a>
+                <a href="/industry_analyze">行业分析</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>资源中心</h3>
+            <div class="footer-links">
+                <a href="/blog_list">技术博客</a>
+                <a href="/chip/compare/landing">产品介绍</a>
+                <a href="/about">公司介绍</a>
+                <a href="/login">登录体验</a>
+                <a href="mailto:neal.liu@chatbarbot.com">联系邮件</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>联系我们</h3>
+            <div class="footer-links">
+                <a href="mailto:neal.liu@chatbarbot.com"><i class="fas fa-envelope"></i> neal.liu@chatbarbot.com</a>
+                <a href="tel:+8618538200387"><i class="fas fa-phone"></i> +86 18538200387</a>
+                <a href="#"><i class="fas fa-map-marker-alt"></i> 中国广州</a>
+            </div>
+            <form class="subscribe-form">
+                <input type="email" placeholder="您的电子邮箱" required>
+                <button type="submit" class="btn btn-primary">订阅资讯</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="copyright">
+        <p>&copy; 2025 BARBOT 巴巴塔 | 构建能真正做事的智能体</p>
+    </div>
+</footer>
+
+<!-- 回到顶部按钮 -->
+<div class="back-to-top">
+    <i class="fas fa-arrow-up"></i>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        // 移动端菜单切换
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+
+        function toggleMobileMenu() {
+            mobileMenu.classList.toggle('active');
+            mobileMenuOverlay.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        }
+
+        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+        mobileMenuOverlay.addEventListener('click', toggleMobileMenu);
+
+        // 点击菜单项关闭菜单
+        document.querySelectorAll('.mobile-nav-links a').forEach(link => {
+            link.addEventListener('click', toggleMobileMenu);
+        });
+
+        // 回到顶部按钮
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 300) {
+                $('.back-to-top').addClass('show');
+            } else {
+                $('.back-to-top').removeClass('show');
+            }
+        });
+
+        $('.back-to-top').click(function () {
+            $('html, body').animate({scrollTop: 0}, 800);
+            return false;
+        });
+
+        // 导航栏滚动效果
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 100) {
+                $('.navbar').css('padding', '0.8rem 5%');
+            } else {
+                $('.navbar').css('padding', '1rem 5%');
+            }
+        });
+
+        // 卡片悬停效果增强
+        $('.value-card, .team-member').hover(
+            function () {
+                $(this).css('box-shadow', '0 15px 30px rgba(20, 20, 19, 0.12)');
+            },
+            function () {
+                $(this).css('box-shadow', '0 5px 15px rgba(20, 20, 19, 0.08)');
+            }
+        );
+    });
+</script>
+</body>
+</html>

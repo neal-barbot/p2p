@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能芯片 Pin2Pin 对比分析助手</title>
+<link href="/static/css/chip/pin2pin.css?v=20260728c" rel="stylesheet">
+</head>
+<body class="layout-notebook">
+<header class="app-topbar">
+    <h1 class="page-title">智能芯片 Pin2Pin 对比分析助手</h1>
+    <nav class="site-nav">
+        <a href="/">首页</a>
+        <a href="/blog_list">博客文章</a>
+        <a href="/industry_analyze">行业分析</a>
+        <a href="/chip/compare" class="active">Pin2Pin对比</a>
+        <a href="/about">关于我们</a>
+    </nav>
+    <div class="top-actions">
+        <span id="qa-quota-label" class="quota-label">免费问答：--</span>
+        <a href="/payment" target="_blank" class="btn btn-primary">账户充值</a>
+    </div>
+</header>
+
+<div class="notebook-grid">
+    <!-- 左：来源 -->
+    <aside class="panel sources-panel">
+        <div class="panel-header">
+            <span class="panel-title">来源</span>
+            <label class="select-all-label">
+                <input type="checkbox" id="select-all-sources" checked>
+                全选
+            </label>
+        </div>
+
+        <div class="upload-section" id="upload-zone">
+            <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+            </div>
+            <div class="upload-text">点击或拖拽上传 datasheet</div>
+            <div class="upload-hint">PDF，最多 10 个</div>
+            <input type="file" id="file-upload" multiple accept=".pdf" style="display: none;">
+        </div>
+
+        <div class="source-compare-cta" aria-live="polite">
+            <button class="btn btn-primary source-compare-btn" id="source-compare-btn" disabled>
+                生成 Pin2Pin 对比报告
+            </button>
+            <p class="source-compare-hint">需至少选择 2 个已解析来源（当前 0）</p>
+        </div>
+
+        <div id="file-list" class="file-list sources-scroll"></div>
+
+        <div class="sources-footer">
+            <div class="settings-section">
+                <div class="settings-title">输出语言</div>
+                <select id="language-select" class="language-select">
+                    <option value="zh">中文</option>
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                    <option value="ko">한국어</option>
+                </select>
+            </div>
+            <div class="settings-section">
+                <div class="setting-item">
+                    <span class="setting-label">流式输出</span>
+                    <div class="toggle active" id="streaming-toggle"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 中：对话 -->
+    <main class="panel chat-panel">
+        <div class="panel-header chat-header">
+            <div>
+                <div class="panel-title">对话</div>
+                <div class="chat-subtitle" id="chat-subtitle">基于已选来源提问，或先问通用选型问题</div>
+            </div>
+        </div>
+
+        <div class="qa-container active" id="qa-container">
+            <div class="qa-welcome" id="qa-welcome">
+                <div class="qa-welcome-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <h2 class="qa-welcome-title">芯片问答助手</h2>
+                <p class="qa-welcome-desc">左侧上传并勾选 datasheet 后可针对性提问；未选来源时可问通用 Pin2Pin / 选型问题。</p>
+                <div class="qa-welcome-suggestions">
+                    <div class="suggestion-chip" data-question="如何进行 Pin2Pin 芯片替代分析？">如何进行 Pin2Pin 芯片替代分析？</div>
+                    <div class="suggestion-chip" data-question="哪些参数是芯片替代的关键指标？">哪些参数是芯片替代的关键指标？</div>
+                    <div class="suggestion-chip" data-question="请根据已选 datasheet 判断是否可以 Pin2Pin 替代？">请根据已选 datasheet 判断是否可以 Pin2Pin 替代？</div>
+                    <div class="suggestion-chip" data-question="对比已选芯片的关键电气参数差异">对比已选芯片的关键电气参数差异</div>
+                </div>
+            </div>
+
+            <div class="qa-messages" id="qa-messages" style="display: none;"></div>
+            <div class="qa-typing" id="qa-typing">
+                <div class="qa-avatar assistant-avatar">AI</div>
+                <div class="typing-body">
+                    <span class="typing-label">正在思考</span>
+                    <div class="typing-dots" aria-hidden="true">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-input chat-input-bar">
+            <div class="input-container">
+                <input type="text" id="analysis-input" placeholder="开始输入…">
+                <div class="input-actions">
+                    <span id="file-count" class="source-count">0 个来源</span>
+                    <button class="input-btn" id="qa-send-btn" title="发送问题">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 右：Studio -->
+    <aside class="panel studio-panel">
+        <div class="panel-header">
+            <span class="panel-title">Studio</span>
+        </div>
+
+        <div class="studio-actions">
+            <button class="btn btn-primary studio-compare-btn" id="studio-compare-btn" disabled>
+                生成 Pin2Pin 对比报告
+            </button>
+            <p class="studio-hint">需至少勾选 2 个来源。上传后会预解析，对比更快。</p>
+            <div class="progress-container" id="studio-progress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="studio-progress-fill" style="width: 0%;"></div>
+                </div>
+                <div class="progress-text">正在生成对比报告…</div>
+            </div>
+        </div>
+
+        <div class="studio-report" id="studio-report">
+            <div class="empty-state studio-empty">
+                <div class="empty-title">暂无报告</div>
+                <div class="empty-desc">生成对比后，报告将显示在这里</div>
+            </div>
+        </div>
+
+        <div class="studio-section studio-history-wrap">
+            <div class="settings-title">历史记录</div>
+            <div id="studio-history" class="studio-history">
+                <div class="empty-desc">加载中…</div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- 隐藏：兼容旧 JS 中可能引用的节点 -->
+<div id="editor-tab" style="display:none">
+    <div id="markdown-preview"></div>
+    <textarea id="markdown-editor" style="display:none"></textarea>
+</div>
+<div id="report-tab" style="display:none"></div>
+<div class="toggle active" id="streaming-toggle-legacy" style="display:none"></div>
+
+<!-- 博客发布对话框 -->
+<div class="modal-overlay" id="publish-modal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h2 class="modal-title">发布为博客文章</h2>
+            <button class="modal-close" id="close-publish-modal">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="publish-form">
+                <div class="form-group">
+                    <label class="form-label">文章标题 <span class="required">*</span></label>
+                    <input type="text" class="form-input" id="article-title" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">英文标题（URL）<span class="required">*</span></label>
+                    <input type="text" class="form-input" id="article-en-title" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">副标题</label>
+                    <input type="text" class="form-input" id="article-subtitle">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">分类标签 <span class="required">*</span></label>
+                    <input type="text" id="article-tag" class="form-input" required list="article-tag-options">
+                    <datalist id="article-tag-options"></datalist>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">封面图片</label>
+                    <input type="text" class="form-input" id="article-cover">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">文章权限</label>
+                    <div class="radio-group">
+                        <label class="radio-label"><input type="radio" name="privacy" value="public" checked><span>公开</span></label>
+                        <label class="radio-label"><input type="radio" name="privacy" value="private"><span>私有</span></label>
+                    </div>
+                </div>
+                <div class="content-stats">
+                    <span class="stat-item">字符数：<strong id="char-count">0</strong></span>
+                    <span class="stat-item">预计阅读：<strong id="read-time">0</strong> 分钟</span>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancel-publish">取消</button>
+            <button type="submit" class="btn-primary" id="confirm-publish">
+                <span class="btn-text">发布文章</span>
+                <span class="btn-loading" style="display: none;">发布中...</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="publish-success-toast">
+    <div class="toast-icon">OK</div>
+    <div class="toast-content">
+        <div class="toast-title">发布成功</div>
+        <div class="toast-message"><a href="#" id="article-url-link" class="toast-link"></a></div>
+        <div class="toast-actions">
+            <button class="toast-btn" id="view-article">查看文章</button>
+            <button class="toast-btn" id="continue-edit">继续编辑</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="md-preview-modal">
+    <div class="modal-container md-preview-container">
+        <div class="modal-header">
+            <h2 class="modal-title" id="md-preview-title">Datasheet Markdown</h2>
+            <button type="button" class="modal-close" id="md-preview-close" aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body md-preview-body" id="md-preview-body"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+<!-- KaTeX：PDF Markdown 可能输出 $\mathrm{V}_{CC}$ 这类 LaTeX，没有数学渲染器时前端直接显示原始公式源码（看起来就是乱码） -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="/static/js/chip/pin2pin.js?v=20260728c"></script>
+</body>
+</html>

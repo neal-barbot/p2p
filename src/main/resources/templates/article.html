@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${article.title + ' | BARBOT'}">文章详情 | BARBOT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/editormd.preview.min.css">
+    <link rel="stylesheet" href="/static/css/chip/article.css">
+    <!-- 添加Google Fonts -->
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar">
+    <a href="/" class="logo">
+        <i class="fas fa-microchip"></i>BARBOT
+    </a>
+    <div class="nav-links">
+        <a href="/" class="nav-link" data-page="home">首页</a>
+        <a href="/blog_list" class="nav-link" data-page="blog">博客文章</a>
+        <a href="/industry_analyze" class="nav-link" data-page="analysis">行业分析</a>
+        <a href="/chip/compare/landing" class="nav-link" data-page="compare">Pin2Pin对比</a>
+        <a href="/about" class="nav-link" data-page="about">关于我们</a>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+</nav>
+
+<!-- 移动端菜单 -->
+<div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-nav-links">
+        <a href="/" class="mobile-nav-link" data-page="home">首页</a>
+        <a href="/blog_list" class="mobile-nav-link" data-page="blog">博客文章</a>
+        <a href="/" class="mobile-nav-link" data-page="analysis">行业分析</a>
+        <a href="/chip/compare/landing" class="mobile-nav-link" data-page="compare">Pin2Pin对比</a>
+        <a href="/about" class="mobile-nav-link" data-page="about">关于我们</a>
+    </div>
+</div>
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+
+<!-- 博客详情 -->
+<section class="blog-detail">
+    <div class="container">
+        <div class="blog-header">
+            <h1 th:text="${article.title}">文章标题</h1>
+            <div class="blog-meta">
+                <span class="meta-item">
+                    <i class="fas fa-user"></i>
+                    <span th:text="${article.author}">作者</span>
+                </span>
+                <span class="meta-item">
+                    <i class="far fa-calendar"></i>
+                    <span th:text="${article.createTime}">发布时间</span>
+                </span>
+                <span class="meta-item">
+                    <i class="far fa-clock"></i>
+                    <span class="reading-time">阅读时间 8分钟</span>
+                </span>
+            </div>
+            <div class="card-tag" th:text="${article.tag}">标签</div>
+        </div>
+
+        <!-- 文章内容区域 -->
+        <div class="article-content">
+            <div id="md-view" class="markdown-container">
+                <textarea id="markdown-content" style="display:none;" th:text="${article.content}"></textarea>
+            </div>
+
+            <!-- 文章底部操作区域 -->
+            <div class="article-actions">
+                <button class="action-btn" onclick="window.location.href='/blog_list'">
+                    <i class="fas fa-arrow-left"></i> 返回文章列表
+                </button>
+                <button class="action-btn primary" onclick="shareArticle()">
+                    <i class="fas fa-share-alt"></i> 分享文章
+                </button>
+                <button class="action-btn" onclick="scrollToTop()">
+                    <i class="fas fa-arrow-up"></i> 回到顶部
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-column">
+            <h3>BARBOT</h3>
+            <p>巴巴塔科技（BARBOT）是一家 Agentic AI 公司。我们构建能真正做事的智能体：读文档、跑流程、交付可核验结果，把重复且高成本的工作产品化。</p>
+        </div>
+
+        <div class="footer-column">
+            <h3>产品与场景</h3>
+            <div class="footer-links">
+                <a href="/chip/compare/landing">Agent 产品</a>
+                <a href="/chip/compare">Pin2Pin 落地场景</a>
+                <a href="/blog_list">技术博客</a>
+                <a href="/about">关于我们</a>
+                <a href="/industry_analyze">行业分析</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>资源中心</h3>
+            <div class="footer-links">
+                <a href="/blog_list">技术博客</a>
+                <a href="/chip/compare/landing">产品介绍</a>
+                <a href="/about">公司介绍</a>
+                <a href="/login">登录体验</a>
+                <a href="mailto:neal.liu@chatbarbot.com">联系邮件</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>联系我们</h3>
+            <div class="footer-links">
+                <a href="mailto:neal.liu@chatbarbot.com" class="contact-link">
+                    <i class="fas fa-envelope"></i> neal.liu@chatbarbot.com
+                </a>
+                <a href="tel:+8618538200387" class="contact-link">
+                    <i class="fas fa-phone"></i> +86 18538200387
+                </a>
+                <a href="#" class="contact-link">
+                    <i class="fas fa-map-marker-alt"></i> 中国广州
+                </a>
+            </div>
+            <form class="subscribe-form" id="subscribeForm">
+                <input type="email" placeholder="您的电子邮箱" required class="subscribe-input">
+                <button type="submit" class="btn btn-primary">订阅资讯</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="copyright">
+        <p>&copy; 2025 BARBOT 巴巴塔 | 构建能真正做事的智能体</p>
+    </div>
+</footer>
+
+<!-- 回到顶部按钮 -->
+<div class="back-to-top" id="backToTop">
+    <i class="fas fa-arrow-up"></i>
+</div>
+
+<!-- 加载指示器 -->
+<div class="loading-indicator" id="loadingIndicator" style="display: none;">
+    <i class="fas fa-spinner fa-spin"></i> 正在加载...
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="/static/lib/marked.min.js"></script>
+<script src="/static/lib/prettify.min.js"></script>
+<script src="/static/lib/raphael.min.js"></script>
+<script src="/static/lib/underscore.min.js"></script>
+<script src="/static/lib/sequence-diagram.min.js"></script>
+<script src="/static/lib/flowchart.min.js"></script>
+<script src="/static/lib/jquery.flowchart.min.js"></script>
+<script src="/static/js/editormd.min.js"></script>
+
+<script>
+    // 文章页面应用对象
+    var ArticleApp = {
+        // 初始化函数
+        init: function() {
+            this.bindEvents();
+            this.initMarkdownEditor();
+            this.calculateReadingTime();
+            this.setActiveNav();
+        },
+
+        // 绑定事件
+        bindEvents: function() {
+            var self = this;
+
+            // 移动端菜单事件
+            $('#mobileMenuBtn').on('click', this.toggleMobileMenu);
+            $('#mobileMenuOverlay').on('click', this.toggleMobileMenu);
+
+            // 导航链接点击事件
+            $('.nav-link, .mobile-nav-link').on('click', function(e) {
+                self.handleNavClick($(this), e);
+            });
+
+            // 回到顶部按钮
+            $(window).on('scroll', this.handleScroll);
+            $('#backToTop').on('click', this.scrollToTop);
+
+            // 订阅表单
+            $('#subscribeForm').on('submit', this.handleSubscribe);
+
+            // 社交链接点击事件
+            $('.social-link').on('click', this.handleSocialClick);
+
+            // 页脚链接点击事件
+            $('.footer-link').on('click', this.handleFooterLinkClick);
+
+            // 窗口调整大小事件
+            $(window).on('resize', this.handleResize);
+        },
+
+        // 切换移动端菜单
+        toggleMobileMenu: function() {
+            var $mobileMenu = $('#mobileMenu');
+            var $overlay = $('#mobileMenuOverlay');
+            var $body = $('body');
+
+            $mobileMenu.toggleClass('active');
+            $overlay.toggleClass('active');
+
+            if ($mobileMenu.hasClass('active')) {
+                $body.css('overflow', 'hidden');
+            } else {
+                $body.css('overflow', '');
+            }
+        },
+
+        // 处理导航点击
+        handleNavClick: function($link, e) {
+            var page = $link.data('page');
+
+            // 如果是首页链接，直接跳转
+            if (page === 'home') {
+                return true;
+            }
+
+            e.preventDefault();
+
+            // 显示加载指示器
+            $('#loadingIndicator').fadeIn();
+
+            // 模拟页面加载
+            setTimeout(function() {
+                $('#loadingIndicator').fadeOut();
+                window.location.href = $link.attr('href');
+            }, 500);
+        },
+
+        // 初始化Markdown编辑器
+        initMarkdownEditor: function() {
+            var markdownContent = $('#markdown-content').val();
+
+            if (markdownContent) {
+                // 使用marked.js渲染Markdown
+                var htmlContent = marked.parse(markdownContent);
+                $('#md-view').html(htmlContent);
+
+                // 应用代码高亮
+                if (typeof PR !== 'undefined') {
+                    PR.prettyPrint();
+                }
+
+                // 应用图片懒加载
+                this.applyLazyLoading();
+            }
+        },
+
+        // 应用图片懒加载
+        applyLazyLoading: function() {
+            var images = $('#md-view img');
+            images.each(function() {
+                var $img = $(this);
+                var src = $img.attr('src');
+
+                // 设置占位符
+                $img.attr('data-src', src);
+                $img.attr('src', 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIyMDAiIHZpZXdCb3g9IjAgMCAxIDIiIHByZXNlcnZlQXNwZWN0UmF0aW89Im5vbmUiPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InJnYmEoMTcsMzQsNjQsMC4zKSI+PC9yZWN0Pjwvc3ZnPg==');
+
+                // 监听图片进入视口
+                var observer = new IntersectionObserver(function(entries) {
+                    entries.forEach(function(entry) {
+                        if (entry.isIntersecting) {
+                            var img = entry.target;
+                            img.src = img.getAttribute('data-src');
+                            observer.unobserve(img);
+                        }
+                    });
+                });
+
+                observer.observe(this);
+            });
+        },
+
+        // 计算阅读时间
+        calculateReadingTime: function() {
+            var wordCount = $('#md-view').text().split(/\s+/).length;
+            var readingTime = Math.ceil(wordCount / 200); // 假设每分钟阅读200字
+            $('.reading-time').text('阅读时间 ' + readingTime + '分钟');
+        },
+
+        // 设置活动导航
+        setActiveNav: function() {
+            var currentPage = 'blog'; // 文章页面
+            $('.nav-link[data-page="' + currentPage + '"]').addClass('active');
+            $('.mobile-nav-link[data-page="' + currentPage + '"]').addClass('active');
+        },
+
+        // 处理滚动
+        handleScroll: function() {
+            var scrollTop = $(window).scrollTop();
+            var $backToTop = $('#backToTop');
+
+            if (scrollTop > 300) {
+                $backToTop.addClass('show');
+            } else {
+                $backToTop.removeClass('show');
+            }
+        },
+
+        // 滚动到顶部
+        scrollToTop: function() {
+            $('html, body').animate({
+                scrollTop: 0
+            }, 500);
+        },
+
+        // 处理订阅
+        handleSubscribe: function(e) {
+            e.preventDefault();
+            var email = $('.subscribe-input').val();
+
+            if (email) {
+                alert('感谢订阅！我们将为您发送最新的行业资讯。');
+                $('.subscribe-input').val('');
+            }
+        },
+
+        // 处理社交链接点击
+        handleSocialClick: function(e) {
+            e.preventDefault();
+            var platform = $(this).data('platform');
+            alert('即将跳转到' + platform + '页面');
+        },
+
+        // 处理页脚链接点击
+        handleFooterLinkClick: function(e) {
+            e.preventDefault();
+            var category = $(this).data('category') || $(this).data('resource');
+            alert('即将跳转到' + category + '分类页面');
+        },
+
+        // 处理窗口调整大小
+        handleResize: function() {
+            if ($(window).width() > 768) {
+                $('#mobileMenu').removeClass('active');
+                $('#mobileMenuOverlay').removeClass('active');
+                $('body').css('overflow', '');
+            }
+        }
+    };
+
+    // 分享文章函数
+    function shareArticle() {
+        if (navigator.share) {
+            navigator.share({
+                title: document.title,
+                text: '分享一篇有趣的文章',
+                url: window.location.href
+            })
+                .then(() => console.log('分享成功'))
+                .catch((error) => console.log('分享失败', error));
+        } else {
+            // 复制链接到剪贴板
+            var tempInput = document.createElement('input');
+            tempInput.value = window.location.href;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            alert('文章链接已复制到剪贴板！');
+        }
+    }
+
+    // 页面加载完成后初始化
+    $(document).ready(function() {
+        ArticleApp.init();
+    });
+</script>
+</body>
+</html>

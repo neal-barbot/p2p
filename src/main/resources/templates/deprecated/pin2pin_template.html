@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能芯片 Pin2Pin 对比分析助手</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap"
+          rel="stylesheet">
+    <link href="/css/chip/pin2pin_template.css" rel="stylesheet">
+    <style>
+    </style>
+</head>
+<body>
+<!-- 左侧边栏 -->
+<aside class="sidebar">
+    <div class="sidebar-header">
+        <span class="sidebar-title">📁 数据源</span>
+        <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+    </div>
+
+    <!-- 上传区域 -->
+    <div class="upload-section" onclick="document.getElementById('file-upload').click()">
+        <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+        </div>
+        <div class="upload-text">点击上传芯片数据表</div>
+        <div class="upload-hint">支持 PDF 格式，最多 2 个文件</div>
+        <input type="file" id="file-upload" multiple accept=".pdf" style="display: none;">
+    </div>
+
+    <!-- 已上传文件列表 -->
+    <div class="file-list">
+        <div class="file-item active">
+            <div class="file-icon">PDF</div>
+            <div class="file-info">
+                <div class="file-name">TLV2365-Q1.pdf</div>
+                <div class="file-size">1.2 MB</div>
+            </div>
+            <svg class="file-remove" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </div>
+        <div class="file-item">
+            <div class="file-icon">PDF</div>
+            <div class="file-info">
+                <div class="file-name">INA950-SEP.pdf</div>
+                <div class="file-size">856 KB</div>
+            </div>
+            <svg class="file-remove" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 输出格式设置 -->
+    <div class="settings-section">
+        <div class="settings-title">输出格式</div>
+        <div class="format-options">
+            <div class="format-chip active">Markdown</div>
+            <div class="format-chip">JSON</div>
+            <div class="format-chip">Excel</div>
+        </div>
+    </div>
+
+    <!-- 流式传输设置 -->
+    <div class="settings-section">
+        <div class="setting-item">
+            <span class="setting-label">🌊 流式传输</span>
+            <div class="toggle active"></div>
+        </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 关于信息 -->
+    <div class="about-section">
+        <p>📌 支持硬件工程师快速进行 Pin2Pin 替代分析，上传芯片 PDF 自动生成对比结果。</p>
+    </div>
+</aside>
+
+<!-- 主内容区 -->
+<main class="main-content">
+    <!-- 顶部导航 -->
+    <header class="top-bar">
+        <h1 class="page-title">🔧 智能芯片 Pin2Pin 对比分析助手</h1>
+        <div class="top-actions">
+            <button class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                设置
+            </button>
+            <button class="btn btn-primary">
+                💰 账户充值
+            </button>
+        </div>
+    </header>
+
+    <!-- Tab 导航 -->
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="editor">📝 Markdown 编辑</button>
+        <button class="tab-btn" data-tab="report">📊 分析报告</button>
+        <button class="tab-btn" data-tab="qa">💬 问答助手</button>
+        <button class="tab-btn" data-tab="history">🕐 历史记录</button>
+    </nav>
+
+    <!-- 内容区域 -->
+    <div class="content-area">
+        <!-- Markdown 编辑器 Tab -->
+        <div class="tab-content active" id="editor-tab">
+            <!-- 进度条（分析时显示） -->
+            <div class="progress-container" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 45%;"></div>
+                </div>
+                <div class="progress-text">正在分析芯片数据...</div>
+            </div>
+
+            <!-- 编辑器容器 -->
+            <div class="editor-container">
+                <!-- 工具栏 -->
+                <div class="editor-toolbar">
+                    <button class="toolbar-btn" title="撤销">↩️</button>
+                    <button class="toolbar-btn" title="重做">↪️</button>
+                    <div class="toolbar-divider"></div>
+                    <button class="toolbar-btn" title="加粗"><b>B</b></button>
+                    <button class="toolbar-btn" title="斜体"><i>I</i></button>
+                    <button class="toolbar-btn" title="删除线"><s>S</s></button>
+                    <div class="toolbar-divider"></div>
+                    <button class="toolbar-btn" title="标题1">H1</button>
+                    <button class="toolbar-btn" title="标题2">H2</button>
+                    <button class="toolbar-btn" title="标题3">H3</button>
+                    <div class="toolbar-divider"></div>
+                    <button class="toolbar-btn" title="无序列表">•</button>
+                    <button class="toolbar-btn" title="有序列表">1.</button>
+                    <button class="toolbar-btn" title="引用">"</button>
+                    <div class="toolbar-divider"></div>
+                    <button class="toolbar-btn" title="代码">&lt;/&gt;</button>
+                    <button class="toolbar-btn" title="链接">🔗</button>
+                    <button class="toolbar-btn" title="图片">🖼️</button>
+                    <button class="toolbar-btn" title="表格">📋</button>
+                    <div class="toolbar-spacer"></div>
+                    <button class="toolbar-btn publish-btn" id="publish-blog-btn" title="发布为博客">📝 发布博客</button>
+                </div>
+
+                <!-- 编辑器主体 -->
+                <div class="editor-body">
+                    <div class="editor-pane">
+                        <textarea placeholder="在这里编写 Markdown 内容，或点击「开始分析」自动生成..."></textarea>
+                    </div>
+                    <div class="preview-pane">
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="empty-title">等待分析结果</div>
+                            <div class="empty-desc">上传芯片数据表后，点击开始分析即可生成 Pin2Pin 对比报告</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分析报告 Tab -->
+        <div class="tab-content" id="report-tab">
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M9 17H7A5 5 0 0 1 7 7h2m6 10h2a5 5 0 0 0 0-10h-2m-6 5h6"></path>
+                    </svg>
+                </div>
+                <div class="empty-title">暂无分析报告</div>
+                <div class="empty-desc">完成芯片分析后，报告将在这里显示</div>
+            </div>
+        </div>
+
+        <!-- 问答助手 Tab -->
+        <div class="tab-content" id="qa-tab">
+            <div class="qa-container active">
+                <!-- 欢迎界面 -->
+                <div class="qa-welcome" id="qa-welcome">
+                    <div class="qa-welcome-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <h2 class="qa-welcome-title">智能问答助手</h2>
+                    <p class="qa-welcome-desc">我可以帮您解答关于芯片分析、Pin2Pin
+                        替代、参数对比等问题。选择下方的建议问题开始对话，或直接输入您的问题。</p>
+                    <div class="qa-welcome-suggestions">
+                        <div class="suggestion-chip" data-question="如何进行 Pin2Pin 芯片替代分析？">如何进行 Pin2Pin
+                            芯片替代分析？
+                        </div>
+                        <div class="suggestion-chip" data-question="哪些参数是芯片替代的关键指标？">
+                            哪些参数是芯片替代的关键指标？
+                        </div>
+                        <div class="suggestion-chip" data-question="如何上传和分析芯片数据表？">
+                            如何上传和分析芯片数据表？
+                        </div>
+                        <div class="suggestion-chip" data-question="支持哪些芯片类型的分析？">支持哪些芯片类型的分析？
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 对话消息区域 -->
+                <div class="qa-messages" id="qa-messages" style="display: none;">
+                    <!-- 消息将动态添加到这里 -->
+                </div>
+
+                <!-- 打字指示器 -->
+                <div class="qa-typing" id="qa-typing">
+                    <div class="qa-avatar assistant-avatar">AI</div>
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录 Tab -->
+        <div class="tab-content" id="history-tab">
+            <div class="empty-state">
+                <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </div>
+                <div class="empty-title">暂无历史记录</div>
+                <div class="empty-desc">您的分析历史记录将在这里显示</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部输入/操作区 -->
+    <div class="bottom-input">
+        <div class="input-container">
+            <input type="text" placeholder="输入额外的分析要求或问题...">
+            <div class="input-actions">
+                <span style="font-size: 12px; color: var(--text-muted);">2 个文件已选择</span>
+                <button class="input-btn" title="开始分析">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 博客发布对话框 -->
+<div class="modal-overlay" id="publish-modal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h2 class="modal-title">📝 发布为博客文章</h2>
+            <button class="modal-close" id="close-publish-modal">✕</button>
+        </div>
+
+        <div class="modal-body">
+            <form id="publish-form">
+                <!-- 文章标题 -->
+                <div class="form-group">
+                    <label class="form-label">文章标题 <span class="required">*</span></label>
+                    <input type="text" class="form-input" id="article-title"
+                           placeholder="输入文章标题" required>
+                </div>
+
+                <!-- 英文标题 -->
+                <div class="form-group">
+                    <label class="form-label">英文标题（URL）<span class="required">*</span></label>
+                    <input type="text" class="form-input" id="article-en-title"
+                           placeholder="article-slug-example" required>
+                    <span class="form-hint">将用于生成文章URL，建议使用小写字母和连字符</span>
+                </div>
+
+                <!-- 副标题 -->
+                <div class="form-group">
+                    <label class="form-label">副标题</label>
+                    <input type="text" class="form-input" id="article-subtitle"
+                           placeholder="简短描述（可选）">
+                </div>
+
+                <!-- 分类标签 -->
+                <div class="form-group">
+                    <label class="form-label">分类标签 <span class="required">*</span></label>
+                    <select class="form-select" id="article-tag" required>
+                        <option value="">选择分类</option>
+                        <option value="国产替代">国产替代</option>
+                        <option value="设计技术">设计技术</option>
+                        <option value="制造工艺">制造工艺</option>
+                        <option value="芯片分析">芯片分析</option>
+                        <option value="技术对比">技术对比</option>
+                    </select>
+                </div>
+
+                <!-- 封面图片 -->
+                <div class="form-group">
+                    <label class="form-label">封面图片</label>
+                    <input type="text" class="form-input" id="article-cover"
+                           placeholder="图片URL（可选）">
+                </div>
+
+                <!-- 权限设置 -->
+                <div class="form-group">
+                    <label class="form-label">文章权限</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="privacy" value="public" checked>
+                            <span>🌐 公开 - 所有人可见</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="privacy" value="private">
+                            <span>🔒 私有 - 仅自己可见</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 内容统计 -->
+                <div class="content-stats">
+                    <span class="stat-item">📊 字符数：<strong id="char-count">0</strong></span>
+                    <span class="stat-item">⏱️ 预计阅读：<strong id="read-time">0</strong> 分钟</span>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-secondary" id="cancel-publish">取消</button>
+            <button type="submit" class="btn-primary" id="confirm-publish">
+                <span class="btn-text">发布文章</span>
+                <span class="btn-loading" style="display: none;">
+                        <span class="loading-spinner"></span> 发布中...
+                    </span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- 发布成功提示 -->
+<div class="toast" id="publish-success-toast">
+    <div class="toast-icon">✅</div>
+    <div class="toast-content">
+        <div class="toast-title">发布成功！</div>
+        <div class="toast-message">
+            文章已发布到：<a href="#" id="article-url-link" class="toast-link"></a>
+        </div>
+        <div class="toast-actions">
+            <button class="toast-btn" id="view-article">查看文章</button>
+            <button class="toast-btn" id="continue-edit">继续编辑</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Tab 切换功能
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabName = btn.dataset.tab;
+
+            // 更新tab按钮状态
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // 更新tab内容显示
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+        });
+    });
+
+    // 格式选择交互 - 单选模式
+    document.querySelectorAll('.format-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('.format-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+        });
+    });
+
+    // 开关交互
+    document.querySelectorAll('.toggle').forEach(toggle => {
+        toggle.addEventListener('click', () => {
+            toggle.classList.toggle('active');
+        });
+    });
+
+    // 文件选择
+    document.querySelectorAll('.file-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+            if (!e.target.closest('.file-remove')) {
+                document.querySelectorAll('.file-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+            }
+        });
+    });
+
+    // 文件删除
+    document.querySelectorAll('.file-remove').forEach(removeBtn => {
+        removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const fileItem = removeBtn.closest('.file-item');
+            fileItem.style.transform = 'translateX(100%)';
+            fileItem.style.opacity = '0';
+            setTimeout(() => {
+                fileItem.remove();
+            }, 300);
+        });
+    });
+
+    // 文件上传处理
+    const fileUpload = document.getElementById('file-upload');
+    if (fileUpload) {
+        fileUpload.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            console.log('Selected files:', files);
+        });
+    }
+
+    // 拖拽上传支持
+    const uploadSection = document.querySelector('.upload-section');
+    if (uploadSection) {
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, () => {
+                uploadSection.style.borderColor = 'var(--accent-orange)';
+                uploadSection.style.backgroundColor = 'rgba(217, 119, 87, 0.08)';
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, () => {
+                uploadSection.style.borderColor = '';
+                uploadSection.style.backgroundColor = '';
+            }, false);
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (fileUpload) {
+                fileUpload.files = files;
+                const event = new Event('change', {bubbles: true});
+                fileUpload.dispatchEvent(event);
+            }
+        }, false);
+    }
+
+    // 输入框焦点动画
+    const inputContainer = document.querySelector('.input-container input');
+    if (inputContainer) {
+        inputContainer.addEventListener('focus', () => {
+            inputContainer.parentElement.style.transform = 'translateY(-2px)';
+        });
+
+        inputContainer.addEventListener('blur', () => {
+            inputContainer.parentElement.style.transform = '';
+        });
+    }
+
+    // 模拟进度条动画
+    function simulateProgress() {
+        const progressFill = document.querySelector('.progress-fill');
+        const progressContainer = document.querySelector('.progress-container');
+
+        if (progressFill && progressContainer) {
+            progressContainer.style.display = 'block';
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        progressContainer.style.display = 'none';
+                        progressFill.style.width = '0%';
+                    }, 500);
+                }
+                progressFill.style.width = progress + '%';
+            }, 200);
+        }
+    }
+
+    // 问答功能
+    const qaMessages = document.getElementById('qa-messages');
+    const qaWelcome = document.getElementById('qa-welcome');
+    const qaTyping = document.getElementById('qa-typing');
+    const qaInput = document.querySelector('.input-container input');
+
+    // 添加消息到对话
+    function addMessage(text, isUser = false) {
+        // 首次发送消息时隐藏欢迎界面
+        if (qaWelcome.style.display !== 'none') {
+            qaWelcome.style.display = 'none';
+            qaMessages.style.display = 'flex';
+        }
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `qa-message ${isUser ? 'user' : 'assistant'}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = `qa-avatar ${isUser ? 'user-avatar' : 'assistant-avatar'}`;
+        avatar.textContent = isUser ? 'U' : 'AI';
+
+        const content = document.createElement('div');
+        content.className = 'qa-content';
+        content.innerHTML = text;
+
+        const timestamp = document.createElement('span');
+        timestamp.className = 'qa-timestamp';
+        timestamp.textContent = new Date().toLocaleTimeString('zh-CN', {
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+        content.appendChild(timestamp);
+
+        if (isUser) {
+            messageDiv.appendChild(content);
+            messageDiv.appendChild(avatar);
+        } else {
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+        }
+
+        qaMessages.appendChild(messageDiv);
+        qaMessages.scrollTop = qaMessages.scrollHeight;
+    }
+
+    // 模拟AI回复
+    function simulateAIResponse(question) {
+        qaTyping.classList.add('active');
+        qaMessages.appendChild(qaTyping);
+        qaMessages.scrollTop = qaMessages.scrollHeight;
+
+        setTimeout(() => {
+            qaTyping.classList.remove('active');
+
+            // 根据问题生成回复
+            let response = '';
+            if (question.includes('Pin2Pin') || question.includes('替代')) {
+                response = '进行 Pin2Pin 芯片替代分析的步骤如下：<br><br>1️⃣ <strong>上传数据表</strong>：在左侧上传区域上传两个待对比芯片的PDF数据表<br>2️⃣ <strong>参数提取</strong>：系统会自动提取关键参数（电压、电流、封装等）<br>3️⃣ <strong>智能对比</strong>：AI 会分析功能、性能、封装等多个维度<br>4️⃣ <strong>生成报告</strong>：自动生成详细的对比分析报告<br><br>💡 <em>建议重点关注：供电电压、输出电流、封装尺寸、引脚定义等关键参数</em>';
+            } else if (question.includes('参数') || question.includes('指标')) {
+                response = '芯片替代的<strong>关键指标</strong>包括：<br><br>⚡ <strong>电气参数</strong>：供电电压、工作电流、输入输出特性<br>📦 <strong>封装参数</strong>：封装类型、引脚数量、尺寸规格<br>🌡️ <strong>环境参数</strong>：工作温度范围、存储温度<br>⚙️ <strong>功能特性</strong>：核心功能、特殊功能、保护机制<br>📊 <strong>性能指标</strong>：精度、速度、功耗等<br><br>这些参数直接影响替代的可行性和兼容性。';
+            } else if (question.includes('上传') || question.includes('分析')) {
+                response = '上传和分析芯片数据表很简单：<br><br>📤 <strong>上传方式</strong>：<br>• 点击左侧上传区域选择文件<br>• 或直接拖拽PDF文件到上传区<br>• 最多支持2个文件同时上传<br><br>🔍 <strong>分析流程</strong>：<br>1. 上传完成后，在底部输入框可添加特殊要求<br>2. 点击发送按钮开始分析<br>3. 系统会实时显示分析进度<br>4. 完成后在编辑器或报告页查看结果<br><br>✨ 支持实时流式输出，让您第一时间看到分析结果！';
+            } else if (question.includes('类型') || question.includes('支持')) {
+                response = '本系统支持多种<strong>芯片类型</strong>的分析：<br><br>🔌 <strong>模拟芯片</strong>：运放、比较器、电源管理等<br>💾 <strong>数字芯片</strong>：逻辑门、触发器、计数器等<br>🔄 <strong>接口芯片</strong>：RS232、CAN、I2C等通信芯片<br>⚙️ <strong>混合信号</strong>：ADC、DAC、时钟芯片等<br>📡 <strong>射频芯片</strong>：放大器、混频器、调制器等<br><br>只要有完整的PDF数据表，系统都能进行智能分析！';
+            } else {
+                response = '感谢您的提问！我是智能芯片分析助手，专注于帮助您：<br><br>✅ 进行Pin2Pin芯片替代分析<br>✅ 对比芯片关键参数<br>✅ 生成详细的分析报告<br>✅ 提供专业的替代建议<br><br>您可以尝试问我：<br>• 如何进行芯片替代分析<br>• 哪些参数最重要<br>• 如何使用这个系统<br><br>有任何问题随时问我！😊';
+            }
+
+            addMessage(response, false);
+        }, 1500);
+    }
+
+    // 处理问答输入
+    function handleQAInput() {
+        const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
+
+        if (activeTab === 'qa' && qaInput && qaInput.value.trim()) {
+            const question = qaInput.value.trim();
+            addMessage(question, true);
+            qaInput.value = '';
+            simulateAIResponse(question);
+        } else if (activeTab === 'editor') {
+            // 编辑器模式的原有功能
+            simulateProgress();
+        }
+    }
+
+    // 点击开始按钮
+    const startBtn = document.querySelector('.input-btn');
+    if (startBtn) {
+        startBtn.addEventListener('click', handleQAInput);
+    }
+
+    // 回车发送
+    if (qaInput) {
+        qaInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleQAInput();
+            }
+        });
+    }
+
+    // 建议问题点击
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            const question = chip.dataset.question || chip.textContent;
+            if (qaInput) {
+                qaInput.value = question;
+                handleQAInput();
+            }
+        });
+    });
+
+    // 平滑滚动
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+    });
+
+    // 键盘快捷键
+    document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+            e.preventDefault();
+            const input = document.querySelector('.input-container input');
+            if (input) input.focus();
+        }
+    });
+
+    // ========== 博客发布功能 ==========
+
+    // 获取 DOM 元素
+    const publishBtn = document.getElementById('publish-blog-btn');
+    const publishModal = document.getElementById('publish-modal');
+    const closeModalBtn = document.getElementById('close-publish-modal');
+    const cancelPublishBtn = document.getElementById('cancel-publish');
+    const confirmPublishBtn = document.getElementById('confirm-publish');
+    const publishForm = document.getElementById('publish-form');
+    const editorTextarea = document.querySelector('.editor-pane textarea');
+    const publishToast = document.getElementById('publish-success-toast');
+
+    // 打开发布对话框
+    if (publishBtn) {
+        publishBtn.addEventListener('click', () => {
+            // 获取当前 Markdown 内容
+            const content = editorTextarea.value;
+
+            // 检查内容是否为空
+            if (!content.trim()) {
+                alert('请先编写 Markdown 内容再发布！');
+                return;
+            }
+
+            // 更新内容统计
+            updateContentStats(content);
+
+            // 显示对话框
+            publishModal.classList.add('active');
+        });
+    }
+
+    // 关闭对话框
+    function closePublishModal() {
+        publishModal.classList.remove('active');
+        publishForm.reset();
+    }
+
+    if (closeModalBtn) {
+        closeModalBtn.addEventListener('click', closePublishModal);
+    }
+
+    if (cancelPublishBtn) {
+        cancelPublishBtn.addEventListener('click', closePublishModal);
+    }
+
+    // 点击遮罩层关闭
+    if (publishModal) {
+        publishModal.addEventListener('click', (e) => {
+            if (e.target === publishModal) {
+                closePublishModal();
+            }
+        });
+    }
+
+    // 更新内容统计
+    function updateContentStats(content) {
+        const charCount = content.length;
+        const readTime = Math.ceil(charCount / 400); // 假设每分钟阅读400字
+
+        document.getElementById('char-count').textContent = charCount;
+        document.getElementById('read-time').textContent = readTime;
+    }
+
+    // 自动生成英文标题（拼音转换简化版）
+    const titleInput = document.getElementById('article-title');
+    const enTitleInput = document.getElementById('article-en-title');
+
+    if (titleInput && enTitleInput) {
+        titleInput.addEventListener('input', (e) => {
+            // 简化的 slug 生成（实际应用中需要更完善的拼音转换）
+            const slug = e.target.value
+                .toLowerCase()
+                .replace(/\s+/g, '-')
+                .replace(/[^\w\-\u4e00-\u9fa5]+/g, '')
+                .substring(0, 50);
+
+            if (slug && !enTitleInput.value) {
+                enTitleInput.value = slug || 'untitled-article';
+            }
+        });
+    }
+
+    // 表单提交 - 发布文章
+    if (confirmPublishBtn) {
+        confirmPublishBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+
+            // 验证表单
+            const title = document.getElementById('article-title').value.trim();
+            const enTitle = document.getElementById('article-en-title').value.trim();
+            const tag = document.getElementById('article-tag').value;
+
+            if (!title || !enTitle || !tag) {
+                alert('请填写必填项：标题、英文标题和分类标签');
+                return;
+            }
+
+            // 收集表单数据
+            const formData = {
+                title: title,
+                enTitle: enTitle,
+                subtitle: document.getElementById('article-subtitle').value.trim(),
+                tag: tag,
+                coverImage: document.getElementById('article-cover').value.trim(),
+                privacy: document.querySelector('input[name="privacy"]:checked').value,
+                content: editorTextarea.value,
+                publishTime: new Date().toLocaleString('zh-CN')
+            };
+
+            // 显示加载状态
+            const btnText = confirmPublishBtn.querySelector('.btn-text');
+            const btnLoading = confirmPublishBtn.querySelector('.btn-loading');
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'flex';
+            confirmPublishBtn.disabled = true;
+
+            // 模拟发布过程（1.5秒）
+            setTimeout(() => {
+                // 恢复按钮状态
+                btnText.style.display = 'inline';
+                btnLoading.style.display = 'none';
+                confirmPublishBtn.disabled = false;
+
+                // 关闭对话框
+                closePublishModal();
+
+                // 显示成功提示
+                showPublishSuccess(formData);
+
+                // 控制台输出（开发时查看）
+                console.log('📝 文章发布数据：', formData);
+            }, 1500);
+        });
+    }
+
+    // 显示发布成功提示
+    function showPublishSuccess(data) {
+        const articleUrl = `/article/${data.enTitle}`;
+        const urlLink = document.getElementById('article-url-link');
+
+        urlLink.textContent = articleUrl;
+        urlLink.href = articleUrl;
+
+        publishToast.classList.add('active');
+
+        // 5秒后自动隐藏
+        setTimeout(() => {
+            publishToast.classList.remove('active');
+        }, 5000);
+    }
+
+    // Toast 按钮操作
+    const viewArticleBtn = document.getElementById('view-article');
+    const continueEditBtn = document.getElementById('continue-edit');
+
+    if (viewArticleBtn) {
+        viewArticleBtn.addEventListener('click', () => {
+            const url = document.getElementById('article-url-link').href;
+            console.log('🔗 跳转到文章：', url);
+            alert(`将跳转到：${url}\n（原型模式，实际开发时会打开真实URL）`);
+            publishToast.classList.remove('active');
+        });
+    }
+
+    if (continueEditBtn) {
+        continueEditBtn.addEventListener('click', () => {
+            publishToast.classList.remove('active');
+            console.log('✏️ 继续编辑');
+        });
+    }
+
+    // ESC 键关闭模态对话框
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && publishModal && publishModal.classList.contains('active')) {
+            closePublishModal();
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>博客文章 | BARBOT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/static/css/chip/blog_list.css">
+    <style>
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar">
+    <a href="/" class="logo">
+        <i class="fas fa-microchip"></i>
+        BARBOT
+    </a>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list" class="active">博客文章</a>
+        <a href="/industry_analyze">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about">关于我们</a>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+</nav>
+
+<!-- 移动端菜单 -->
+<div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list" class="active">博客文章</a>
+        <a href="/industry_analyze">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about">关于我们</a>
+    </div>
+</div>
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+
+<!-- 悬浮芯片 -->
+<div class="chip"><i class="fas fa-microchip"></i></div>
+<div class="chip"><i class="fas fa-cog"></i></div>
+<div class="chip"><i class="fas fa-atom"></i></div>
+
+<!-- 博客列表顶部 -->
+<section class="blog-header">
+    <h1>BARBOT 技术博客</h1>
+    <p>分享 Agent 落地、工程实践与行业洞察，记录能真正把事做完的技术与方法</p>
+
+    <!-- 搜索框 -->
+    <div class="search-container">
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="搜索文章标题..." class="search-input">
+            <button id="search-btn" class="search-btn">
+                <i class="fas fa-search"></i>
+            </button>
+            <button id="clear-search" class="clear-search" style="display: none;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="hero-btns">
+        <a href="#blog-list" class="btn btn-primary">浏览所有文章</a>
+        <a href="#categories" class="btn">查看分类</a>
+    </div>
+</section>
+
+<!-- 博客文章列表 -->
+<section class="container" id="blog-list">
+    <!-- 分类筛选 -->
+    <div class="blog-filters" id="categories">
+        <!-- 分类将通过JS动态加载 -->
+    </div>
+
+    <!-- 博客列表 -->
+    <div class="blog-grid" id="blog-grid">
+        <div class="loading-indicator">
+            <i class="fas fa-spinner"></i> 正在加载博客文章...
+        </div>
+    </div>
+
+    <!-- 分页控件 -->
+    <div class="pagination" id="pagination">
+        <!-- 分页将通过JS动态加载 -->
+    </div>
+</section>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-column">
+            <h3>BARBOT</h3>
+            <p>
+                巴巴塔科技（BARBOT）是一家 Agentic AI 公司。我们构建能真正做事的智能体：读文档、跑流程、交付可核验结果，把重复且高成本的工作产品化。</p>
+        </div>
+
+        <div class="footer-column">
+            <h3>产品与场景</h3>
+            <div class="footer-links">
+                <a href="/chip/compare/landing">Agent 产品</a>
+                <a href="/chip/compare">Pin2Pin 落地场景</a>
+                <a href="/blog_list">技术博客</a>
+                <a href="/about">关于我们</a>
+                <a href="/industry_analyze">行业分析</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>资源中心</h3>
+            <div class="footer-links">
+                <a href="/blog_list">技术博客</a>
+                <a href="/chip/compare/landing">产品介绍</a>
+                <a href="/about">公司介绍</a>
+                <a href="/login">登录体验</a>
+                <a href="mailto:neal.liu@chatbarbot.com">联系邮件</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>联系我们</h3>
+            <div class="footer-links">
+                <a href="mailto:neal.liu@chatbarbot.com"><i class="fas fa-envelope"></i> neal.liu@chatbarbot.com</a>
+                <a href="tel:+8618538200387"><i class="fas fa-phone"></i> +86 18538200387</a>
+                <a href="#"><i class="fas fa-map-marker-alt"></i> 中国广州</a>
+            </div>
+            <form class="subscribe-form">
+                <input type="email" placeholder="您的电子邮箱" required>
+                <button type="submit" class="btn btn-primary">订阅资讯</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="copyright">
+        <p>&copy; 2025 BARBOT 巴巴塔 | 构建能真正做事的智能体</p>
+    </div>
+</footer>
+
+<!-- 回到顶部按钮 -->
+<div class="back-to-top">
+    <i class="fas fa-arrow-up"></i>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script th:inline="none">
+    $(document).ready(function () {
+        // 当前页码和分类
+        let currentPage = 1;
+        let currentCategory = 'all';
+        const postsPerPage = 9;
+        let currentSearchKeyword = '';
+
+        // 模拟API数据
+        let categories = [];
+
+        // 获取所有标签的API请求
+        function fetchAllTags() {
+            return new Promise((resolve) => {
+                $.ajax({
+                    url: '/api/article/tags', // 替换为你的实际标签API端点
+                    method: 'GET',
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.status === 0) {
+                            // 添加"全部"选项
+                            const allTags = [{id: 'all', name: '全部'}];
+                            if (response.data && Array.isArray(response.data)) {
+                                response.data.forEach(tag => {
+                                    allTags.push({
+                                        id: tag,
+                                        name: tag
+                                    });
+                                });
+                            }
+                            console.log('获取到的标签数据:', allTags);
+                            resolve(allTags);
+                        } else {
+                            console.error('获取标签失败:', response.message);
+                            resolve(getDefaultCategories());
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('获取标签失败:', error);
+                        resolve(getDefaultCategories());
+                    }
+                });
+            });
+        }
+
+        // 默认分类（备用）
+        function getDefaultCategories() {
+            return [
+                {id: 'all', name: '全部'},
+                {id: 'domestic', name: '国产替代'},
+                {id: 'design', name: '设计技术'},
+                {id: 'manufacturing', name: '制造工艺'},
+                {id: 'automotive', name: '汽车电子'},
+                {id: 'ai', name: 'AI芯片'},
+                {id: 'trends', name: '行业趋势'}
+            ];
+        }
+
+        // 获取博客API请求
+        function fetchBlogPosts(page = 1, category = 'all', keyword = '') {
+            return new Promise((resolve) => {
+                // 构建请求参数
+                const params = {
+                    page: page,
+                    pageSize: postsPerPage,
+                    tag: category === 'all' || category === '全部' ? null : category
+                };
+
+                // 添加搜索关键词参数
+                if (keyword && keyword.trim() !== '') {
+                    params.keyword = keyword.trim();
+                }
+
+                // 发起AJAX请求
+                $.ajax({
+                    url: '/api/article/posts', // 替换为你的实际API端点
+                    method: 'GET',
+                    data: params,
+                    dataType: 'json',
+                    success: function (response) {
+                        if (response.status === 0) {
+                            // 处理返回的数据格式
+                            let totalPosts = response.total || 0;
+                            let totalPages = Math.ceil(totalPosts / postsPerPage);
+
+                            resolve({
+                                posts: response.data || [],
+                                totalPosts: totalPosts,
+                                totalPages: totalPages,
+                                currentPage: page,
+                                currentCategory: category,
+                                currentSearchKeyword: keyword
+                            });
+                        } else {
+                            showAlert('获取博客列表失败', 'error');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        showAlert(`获取博客列表失败: ${xhr.responseJSON?.message || error}`, 'error');
+                    }
+                });
+            });
+        }
+
+        // 显示通知的函数
+        function showAlert(message, type = 'success') {
+            // 这里可以替换为您喜欢的通知库
+            alert(`${type === 'success' ? '✓' : '✗'} ${message}`);
+        }
+
+        // 渲染分类筛选器
+        function renderCategories() {
+            const $filters = $('#categories');
+            $filters.empty();
+
+            categories.forEach(category => {
+                const activeClass = category.name === currentCategory ? 'active' : '';
+                $filters.append(
+                    `<button class="filter-btn ${activeClass}" data-category="${category.id}" data-category-name="${category.name}">${category.name}</button>`
+                );
+            });
+        }
+
+        // 去除摘要中的 markdown 标记，避免卡片摘要泄漏原始语法
+        function stripMarkdown(md) {
+            if (!md) return '';
+            return md
+                .replace(/```[\s\S]*?```/g, ' ')
+                .replace(/`([^`]*)`/g, '$1')
+                .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+                .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+                .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+                .replace(/(\*\*|__)(.*?)\1/g, '$2')
+                .replace(/(\*|_)(.*?)\1/g, '$2')
+                .replace(/~~(.*?)~~/g, '$1')
+                .replace(/^\s{0,3}>\s?/gm, '')
+                .replace(/^\s*[-*+]\s+/gm, '')
+                .replace(/^\s*\d+\.\s+/gm, '')
+                .replace(/\|/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        // 渲染博客文章
+        function renderBlogPosts(posts) {
+            const $blogGrid = $('#blog-grid');
+
+            if (posts.length === 0) {
+                let message = '没有找到相关文章';
+                if (currentSearchKeyword) {
+                    message = `没有找到包含"${currentSearchKeyword}"的文章`;
+                }
+                $blogGrid.html(`<div class="no-results"><i class="fas fa-info-circle"></i> ${message}</div>`);
+                return;
+            }
+
+            $blogGrid.empty();
+
+            posts.forEach(post => {
+                // 高亮显示搜索关键词
+                let title = post.title;
+                if (currentSearchKeyword) {
+                    const regex = new RegExp(`(${currentSearchKeyword})`, 'gi');
+                    title = title.replace(regex, '<mark>$1</mark>');
+                }
+                // const tag = categories.find(c => c.id === post.category)?.name || '未分类';
+                $blogGrid.append(`
+                    <a href="/article/${post.enTitle}" class="blog-card">
+                        <div class="card-img">
+                            <img src="${post.coverImage}" alt="${post.title}">
+                            <div class="card-tag">${post.tag}</div>
+                        </div>
+                        <div class="card-content">
+                            <h3>${post.title}</h3>
+                            <p>${stripMarkdown(post.summary)}</p>
+                            <div class="card-meta">
+                                <span><i class="far fa-calendar"></i> ${post.createTime}</span>
+                                <!-- <span><i class="far fa-comment"></i> ${post.comments}评论</span> -->
+                            </div>
+                        </div>
+                    </a>
+                `);
+            });
+        }
+
+        // 渲染分页控件
+        function renderPagination(totalPages, currentPage) {
+            const $pagination = $('#pagination');
+            $pagination.empty();
+
+            if (totalPages <= 1) return;
+
+            // 上一页按钮
+            const prevDisabled = currentPage === 1 ? 'disabled' : '';
+            $pagination.append(`
+                <div class="page-btn ${prevDisabled}" data-page="${currentPage - 1}">
+                    <i class="fas fa-chevron-left"></i>
+                </div>
+            `);
+
+            // 页码按钮
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const activeClass = i === currentPage ? 'active' : '';
+                $pagination.append(`
+                    <div class="page-btn ${activeClass}" data-page="${i}">${i}</div>
+                `);
+            }
+
+            // 省略号
+            if (endPage < totalPages) {
+                $pagination.append(`
+                    <div class="page-btn disabled"><i class="fas fa-ellipsis-h"></i></div>
+                    <div class="page-btn" data-page="${totalPages}">${totalPages}</div>
+                `);
+            }
+
+            // 下一页按钮
+            const nextDisabled = currentPage === totalPages ? 'disabled' : '';
+            $pagination.append(`
+                <div class="page-btn ${nextDisabled}" data-page="${currentPage + 1}">
+                    <i class="fas fa-chevron-right"></i>
+                </div>
+            `);
+        }
+
+        // 更新搜索状态显示
+        function updateSearchState() {
+            const $clearBtn = $('#clear-search');
+            if (currentSearchKeyword.trim() !== '') {
+                $clearBtn.show();
+            } else {
+                $clearBtn.hide();
+            }
+        }
+
+        // 执行搜索
+        function performSearch() {
+            const keyword = $('#search-input').val().trim();
+            currentSearchKeyword = keyword;
+            updateSearchState();
+            loadBlogData(1, currentCategory, keyword);
+        }
+
+        // 清除搜索
+        function clearSearch() {
+            $('#search-input').val('');
+            currentSearchKeyword = '';
+            updateSearchState();
+            loadBlogData(1, currentCategory, '');
+        }
+
+
+        // 加载博客数据
+        async function loadBlogData(page = 1, category = 'all', keyword = '') {
+            // 显示加载状态
+            $('#blog-grid').html('<div class="loading-indicator"><i class="fas fa-spinner"></i> 正在加载博客文章...</div>');
+            try {
+                // 渲染界面
+                renderCategories();
+                // 获取博客
+                const data = await fetchBlogPosts(page, category, keyword);
+                console.log(data);
+                currentPage = data.currentPage;
+                currentCategory = data.currentCategory;
+                currentSearchKeyword = data.currentSearchKeyword || '';
+                renderBlogPosts(data.posts);
+                renderCategories();
+                renderPagination(data.totalPages, data.currentPage);
+
+            } catch (error) {
+                console.log(error);
+                $('#blog-grid').html(`
+                    <div class="no-results">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>加载失败，请稍后再试</p>
+                        <button class="btn btn-primary" id="retry-btn">重新加载</button>
+                    </div>
+                `);
+
+                $('#retry-btn').click(() => loadBlogData());
+            }
+        }
+
+        // 初始化加载
+        async function initialize() {
+            // 先获取标签
+            categories = await fetchAllTags();
+            // 然后加载博客数据
+            loadBlogData();
+        }
+
+        // 初始化
+        initialize();
+
+        // 搜索按钮点击事件
+        $('#search-btn').click(performSearch);
+
+        // 清除搜索按钮点击事件
+        $('#clear-search').click(clearSearch);
+
+        // 搜索框回车事件
+        $('#search-input').keypress(function (e) {
+            if (e.which === 13) {
+                performSearch();
+            }
+        });
+
+        // 分类筛选事件
+        $(document).on('click', '.filter-btn', function () {
+            const category = $(this).data('category-name');
+            // const category = $(this).val();
+            loadBlogData(1, category, currentSearchKeyword);
+        });
+
+        // 分页事件
+        $(document).on('click', '.page-btn:not(.disabled)', function () {
+            const page = $(this).data('page');
+            if (page) {
+                loadBlogData(page, currentCategory, currentSearchKeyword);
+            }
+        });
+
+        // 移动端菜单切换
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+
+        function toggleMobileMenu() {
+            mobileMenu.classList.toggle('active');
+            mobileMenuOverlay.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        }
+
+        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+        mobileMenuOverlay.addEventListener('click', toggleMobileMenu);
+
+        // 点击菜单项关闭菜单
+        document.querySelectorAll('.mobile-nav-links a').forEach(link => {
+            link.addEventListener('click', toggleMobileMenu);
+        });
+
+        // 回到顶部按钮
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 300) {
+                $('.back-to-top').addClass('show');
+            } else {
+                $('.back-to-top').removeClass('show');
+            }
+        });
+
+        $('.back-to-top').click(function () {
+            $('html, body').animate({scrollTop: 0}, 800);
+            return false;
+        });
+
+        // 导航栏滚动效果
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 100) {
+                $('.navbar').css('padding', '0.8rem 5%');
+            } else {
+                $('.navbar').css('padding', '1rem 5%');
+            }
+        });
+
+        // 卡片悬停效果增强
+        $(document).on('mouseenter', '.blog-card', function () {
+            $(this).find('.card-img img').css('transform', 'scale(1.1)');
+        }).on('mouseleave', '.blog-card', function () {
+            $(this).find('.card-img img').css('transform', 'scale(1)');
+        });
+
+        // 平滑滚动
+        $('a[href*="#"]').on('click', function (e) {
+            if (this.hash !== "") {
+                e.preventDefault();
+                $('html, body').animate(
+                    {
+                        scrollTop: $(this.hash).offset().top - 80,
+                    },
+                    600
+                );
+            }
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>行业洞察 | BARBOT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        :root {
+            --primary: #faf9f5;
+            --secondary: #f5f4ef;
+            --accent: #d97757;
+            --text: #141413;
+            --text-light: #787773;
+            --card: #ffffff;
+            --highlight: #e8e6dc;
+        }
+
+        body {
+            background-color: var(--primary);
+            color: var(--text);
+            background-image: radial-gradient(circle at 10% 20%, rgba(232, 230, 220, 0.6) 0%, transparent 20%),
+            radial-gradient(circle at 90% 80%, rgba(232, 230, 220, 0.6) 0%, transparent 20%);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* 电路板纹理 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(208, 206, 196, 0.35) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(208, 206, 196, 0.35) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background-color: rgba(250, 249, 245, 0.95);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            padding: 1rem 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(20, 20, 19, 0.08);
+            border-bottom: 1px solid #d0cec4;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .logo i {
+            color: var(--accent);
+            font-size: 1.5rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--accent);
+        }
+
+        .nav-links a::after {
+            content: "";
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+
+        /* 移动端导航菜单 */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1.8rem;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 80%;
+            max-width: 320px;
+            height: 100vh;
+            background: var(--primary);
+            box-shadow: -5px 0 15px rgba(20, 20, 19, 0.12);
+            z-index: 1000;
+            transition: right 0.4s ease-in-out;
+            padding: 6rem 2rem 2rem;
+            overflow-y: auto;
+        }
+
+        .mobile-menu.active {
+            right: 0;
+        }
+
+        .mobile-nav-links {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .mobile-nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 1.2rem;
+            padding: 0.8rem 1rem;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+
+        .mobile-nav-links a:hover,
+        .mobile-nav-links a.active {
+            color: var(--accent);
+            background: rgba(217, 119, 87, 0.1);
+        }
+
+        .mobile-menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s;
+        }
+
+        .mobile-menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 页面标题 */
+        .page-header {
+            min-height: 60vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 2rem;
+            padding-top: 7rem;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, rgba(250, 249, 245, 0.9), rgba(245, 244, 239, 0.7));
+        }
+
+        .page-header h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #d97757, #6a9bcc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .page-header p {
+            font-size: 1.3rem;
+            color: var(--text-light);
+            max-width: 600px;
+            margin-bottom: 2rem;
+        }
+
+        /* 容器 */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* 行业分析内容 */
+        .industry-content {
+            padding: 4rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-title h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        .section-title p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 分析卡片网格 */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .analysis-card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 5px 15px rgba(20, 20, 19, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid rgba(208, 206, 196, 0.8);
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(20, 20, 19, 0.12);
+        }
+
+        .analysis-icon {
+            font-size: 2.5rem;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+
+        .analysis-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--accent);
+        }
+
+        .analysis-card p {
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* 市场趋势部分 */
+        .trends-section {
+            background: var(--secondary);
+            border-radius: 15px;
+            padding: 3rem;
+            margin: 4rem 0;
+        }
+
+        .trend-item {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid rgba(208, 206, 196, 0.8);
+        }
+
+        .trend-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .trend-item h4 {
+            font-size: 1.3rem;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .trend-item p {
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        /* 统计数据 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin: 3rem 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1.5rem;
+            background: var(--card);
+            border-radius: 10px;
+            border: 1px solid rgba(208, 206, 196, 0.8);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* 悬浮芯片 */
+        .chip {
+            position: fixed;
+            font-size: 2rem;
+            color: rgba(208, 206, 196, 0.8);
+            z-index: -1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .chip:nth-child(1) {
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .chip:nth-child(2) {
+            top: 60%;
+            right: 15%;
+            animation-delay: 2s;
+        }
+
+        .chip:nth-child(3) {
+            bottom: 30%;
+            left: 20%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* 页脚 */
+        .footer {
+            background: rgba(245, 244, 239, 0.98);
+            padding: 4rem 0 2rem;
+            border-top: 1px solid rgba(208, 206, 196, 0.8);
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .footer-column h3 {
+            color: var(--accent);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            padding-bottom: 0.5rem;
+        }
+
+        .footer-column h3::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .footer-column p {
+            color: var(--text-light);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            display: block;
+            color: var(--text-light);
+            margin-bottom: 0.8rem;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--card);
+            color: var(--text-light);
+            transition: all 0.3s;
+        }
+
+        .social-links a:hover {
+            background: var(--accent);
+            color: #ffffff;
+            transform: translateY(-5px);
+        }
+
+        .subscribe-form {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .subscribe-form input {
+            flex: 1;
+            padding: 0.5rem;
+            background: var(--primary);
+            border: 1px solid #d0cec4;
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 3rem;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(208, 206, 196, 0.8);
+            margin-top: 3rem;
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: transparent;
+            color: var(--accent);
+        }
+
+        /* 回到顶部按钮 */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background: var(--accent);
+            color: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 999;
+            box-shadow: 0 5px 15px rgba(217, 119, 87, 0.35);
+        }
+
+        .back-to-top.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .page-header h1 {
+                font-size: 2.5rem;
+            }
+
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .trends-section {
+                padding: 2rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 导航栏 -->
+<nav class="navbar">
+    <a href="/" class="logo">
+        <i class="fas fa-microchip"></i>
+        BARBOT
+    </a>
+    <div class="nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list">博客文章</a>
+        <a href="/industry_analyze" class="active">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about">关于我们</a>
+    </div>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">
+        <i class="fas fa-bars"></i>
+    </button>
+</nav>
+
+<!-- 移动端菜单 -->
+<div class="mobile-menu" id="mobileMenu">
+    <div class="mobile-nav-links">
+        <a href="/">首页</a>
+        <a href="/blog_list">博客文章</a>
+        <a href="/industry_analyze" class="active">行业分析</a>
+        <a href="/chip/compare/landing">Pin2Pin对比</a>
+        <a href="/about">关于我们</a>
+    </div>
+</div>
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+
+<!-- 悬浮芯片 -->
+<div class="chip"><i class="fas fa-microchip"></i></div>
+<div class="chip"><i class="fas fa-cog"></i></div>
+<div class="chip"><i class="fas fa-atom"></i></div>
+
+<!-- 页面头部 -->
+<section class="page-header">
+    <h1>行业洞察</h1>
+    <p>关注 Agent 落地与产业趋势，用可验证的分析连接场景、效率与增长</p>
+</section>
+
+<!-- 行业分析内容 -->
+<div class="container">
+    <section class="industry-content">
+        <div class="section-title">
+            <h2>产业与落地全景</h2>
+            <p>从技术、场景到应用，梳理 Agent 与关键产业环节的发展现状与趋势</p>
+        </div>
+
+        <!-- 分析卡片网格 -->
+        <div class="analysis-grid">
+            <div class="analysis-card">
+                <div class="analysis-icon">
+                    <i class="fas fa-microchip"></i>
+                </div>
+                <h3>芯片设计</h3>
+                <p>分析AI芯片、汽车电子、物联网等新兴领域的芯片设计趋势，探讨EDA工具发展和技术创新方向。</p>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-icon">
+                    <i class="fas fa-industry"></i>
+                </div>
+                <h3>制造工艺</h3>
+                <p>追踪先进制程技术演进，分析晶圆代工市场格局，探讨新材料和新工艺的应用前景。</p>
+            </div>
+
+            <div class="analysis-card">
+                <div class="analysis-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3>市场趋势</h3>
+                <p>深度解析全球半导体市场供需关系，预测未来增长点，分析产业链各环节的投资机会。</p>
+            </div>
+        </div>
+
+        <!-- 市场趋势分析 -->
+        <div class="trends-section">
+            <div class="section-title">
+                <h2>2025年市场趋势</h2>
+                <p>把握半导体产业发展的关键驱动力和挑战</p>
+            </div>
+
+            <div class="trend-item">
+                <h4>AI芯片需求爆发</h4>
+                <p>随着大模型应用的普及，AI推理芯片需求快速增长，边缘AI和云端AI协同发展成为重要趋势。</p>
+            </div>
+
+            <div class="trend-item">
+                <h4>汽车电子升级</h4>
+                <p>智能驾驶和电动汽车推动汽车半导体市场快速增长，功率半导体和传感器需求旺盛。</p>
+            </div>
+
+            <div class="trend-item">
+                <h4>国产替代加速</h4>
+                <p>在地缘政治因素推动下，国产芯片替代进程加快，产业链自主可控成为重要战略方向。</p>
+            </div>
+        </div>
+
+        <!-- 统计数据 -->
+        <div class="section-title">
+            <h2>关键数据指标</h2>
+            <p>半导体产业发展的量化指标和趋势分析</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-number">15.2%</div>
+                <div class="stat-label">年复合增长率</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">6800亿</div>
+                <div class="stat-label">全球市场规模(美元)</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">28%</div>
+                <div class="stat-label">中国市场份额</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">45%</div>
+                <div class="stat-label">AI芯片增长</div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- 页脚 -->
+<footer class="footer">
+    <div class="footer-content">
+        <div class="footer-column">
+            <h3>BARBOT</h3>
+            <p>
+                巴巴塔科技（BARBOT）是一家 Agentic AI 公司。我们构建能真正做事的智能体：读文档、跑流程、交付可核验结果，把重复且高成本的工作产品化。</p>
+        </div>
+
+        <div class="footer-column">
+            <h3>产品与场景</h3>
+            <div class="footer-links">
+                <a href="/chip/compare/landing">Agent 产品</a>
+                <a href="/chip/compare">Pin2Pin 落地场景</a>
+                <a href="/blog_list">技术博客</a>
+                <a href="/about">关于我们</a>
+                <a href="/industry_analyze">行业分析</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>资源中心</h3>
+            <div class="footer-links">
+                <a href="/blog_list">技术博客</a>
+                <a href="/chip/compare/landing">产品介绍</a>
+                <a href="/about">公司介绍</a>
+                <a href="/login">登录体验</a>
+                <a href="mailto:neal.liu@chatbarbot.com">联系邮件</a>
+            </div>
+        </div>
+
+        <div class="footer-column">
+            <h3>联系我们</h3>
+            <div class="footer-links">
+                <a href="mailto:neal.liu@chatbarbot.com"><i class="fas fa-envelope"></i> neal.liu@chatbarbot.com</a>
+                <a href="tel:+8618538200387"><i class="fas fa-phone"></i> +86 18538200387</a>
+                <a href="#"><i class="fas fa-map-marker-alt"></i> 中国广州</a>
+            </div>
+            <form class="subscribe-form">
+                <input type="email" placeholder="您的电子邮箱" required>
+                <button type="submit" class="btn btn-primary">订阅资讯</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="copyright">
+        <p>&copy; 2025 BARBOT 巴巴塔 | 构建能真正做事的智能体</p>
+    </div>
+</footer>
+
+<!-- 回到顶部按钮 -->
+<div class="back-to-top">
+    <i class="fas fa-arrow-up"></i>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        // 移动端菜单切换
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const mobileMenuOverlay = document.getElementById('mobileMenuOverlay');
+
+        function toggleMobileMenu() {
+            mobileMenu.classList.toggle('active');
+            mobileMenuOverlay.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        }
+
+        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+        mobileMenuOverlay.addEventListener('click', toggleMobileMenu);
+
+        // 点击菜单项关闭菜单
+        document.querySelectorAll('.mobile-nav-links a').forEach(link => {
+            link.addEventListener('click', toggleMobileMenu);
+        });
+
+        // 回到顶部按钮
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 300) {
+                $('.back-to-top').addClass('show');
+            } else {
+                $('.back-to-top').removeClass('show');
+            }
+        });
+
+        $('.back-to-top').click(function () {
+            $('html, body').animate({scrollTop: 0}, 800);
+            return false;
+        });
+
+        // 导航栏滚动效果
+        $(window).scroll(function () {
+            if ($(this).scrollTop() > 100) {
+                $('.navbar').css('padding', '0.8rem 5%');
+            } else {
+                $('.navbar').css('padding', '1rem 5%');
+            }
+        });
+
+        // 卡片悬停效果增强
+        $('.analysis-card').hover(
+            function () {
+                $(this).css('box-shadow', '0 15px 30px rgba(20, 20, 19, 0.12)');
+            },
+            function () {
+                $(this).css('box-shadow', '0 5px 15px rgba(20, 20, 19, 0.08)');
+            }
+        );
+    });
+</script>
+</body>
+</html>
