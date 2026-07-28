@@ -31,9 +31,11 @@ services:
       SPRING_DATASOURCE_PASSWORD: chip_root_password
       SERVER_PORT: 8080
       SERVER_SSL_ENABLED: "false"
-      PDFPLUMBER_PYTHON: /usr/bin/python3
-      PDFPLUMBER_SCRIPT: /app/pdfplumber_to_markdown.py
-      PDFPLUMBER_TIMEOUT_SECONDS: "120"
+      DOCLING_PYTHON: /opt/docling-venv/bin/python
+      DOCLING_SCRIPT: /app/docling_to_markdown.py
+      DOCLING_TIMEOUT_SECONDS: "300"
+      DOCLING_MIN_TEXT_CHARS: "80"
+      DOCLING_MAX_GARBLE_RATIO: "0.05"
       # DeepSeek 官方 API key：Java 回退路径（deepseek.api-key）与 pi 子进程共用
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       # 容器内未安装 pi CLI，默认关闭 pi 流水线直接走 DeepSeek；

@@ -117,10 +117,13 @@ deepseek:
   api-key: ${DEEPSEEK_API_KEY:}
   base-url: https://api.deepseek.com/v1/chat/completions
 
-pdfplumber:
-  python: ${PDFPLUMBER_PYTHON:/home/chip/.venv-pdfplumber/bin/python}
-  script: ${PDFPLUMBER_SCRIPT:/home/chip/pdfplumber_to_markdown.py}
-  timeout-seconds: ${PDFPLUMBER_TIMEOUT_SECONDS:120}
+docling:
+  python: ${DOCLING_PYTHON:/home/chip/.venv-docling/bin/python}
+  script: ${DOCLING_SCRIPT:/home/chip/docling_to_markdown.py}
+  timeout-seconds: ${DOCLING_TIMEOUT_SECONDS:300}
+  quality:
+    min-text-chars: ${DOCLING_MIN_TEXT_CHARS:80}
+    max-garble-ratio: ${DOCLING_MAX_GARBLE_RATIO:0.05}
 
 agent:
   jwt:

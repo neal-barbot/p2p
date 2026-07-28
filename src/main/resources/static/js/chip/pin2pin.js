@@ -628,8 +628,8 @@ function handleFileUpload(files) {
 
 function pollParseStatus(uploadId, fileName) {
     let tries = 0;
-    // pdfplumber 本地运行；预留两分钟用于较大的 datasheet。
-    const maxTries = 50;
+    // Docling 本地运行；布局/表格模型以及按需 OCR 可能需要数分钟。
+    const maxTries = 110;
     const timer = setInterval(() => {
         tries += 1;
         $.get('/api/chip/pdf/parse-status', {fileName: fileName}, function (res) {

@@ -11,20 +11,30 @@ RUN chmod +x /build/mvnw && /build/mvnw -DskipTests package
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 
+COPY scripts/requirements-docling.txt /app/requirements-docling.txt
+
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-pip \
-    && pip3 install --no-cache-dir pdfplumber \
+    && apt-get install -y --no-install-recommends python3 python3-venv \
+    && python3 -m venv /opt/docling-venv \
+    && /opt/docling-venv/bin/pip install --no-cache-dir \
+        --extra-index-url https://download.pytorch.org/whl/cpu \
+        -r /app/requirements-docling.txt \
+    && /opt/docling-venv/bin/docling-tools models download \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /app/files/public /app/files/private /app/files/avatar /app/files/album/raw /app/files/album/compress /app/files/temp /app/files/wechat /app/files/pdf
 
+RUN /opt/docling-venv/bin/pip uninstall -y opencv-python \
+    && /opt/docling-venv/bin/pip install --no-cache-dir opencv-python-headless==5.0.0.93
+
 COPY --from=builder /build/target/chip-0.0.1-SNAPSHOT.jar /app/app.jar
 COPY --from=builder /build/.pi /app/.pi
-COPY scripts/pdfplumber_to_markdown.py /app/pdfplumber_to_markdown.py
+COPY scripts/docling_to_markdown.py /app/docling_to_markdown.py
 
 EXPOSE 8080
 
 ENV SERVER_PORT=8080 \
     SERVER_SSL_ENABLED=false \
+    DOCLING_ARTIFACTS_PATH=/root/.cache/docling/models \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8
 

@@ -68,7 +68,7 @@ public class FileRestController {
             long saveStartedAt = System.nanoTime();
             file.transferTo(f);
             long serverSaveMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - saveStartedAt);
-            warmupPdfplumberAsync(fileName);
+            warmupDoclingAsync(fileName);
 
             Map<String, Object> item = new HashMap<>();
             item.put("fileName", fileName);
@@ -82,7 +82,7 @@ public class FileRestController {
 
     @GetMapping("/api/chip/pdf/parse-status")
     public BaseResponse parseStatus(@RequestParam("fileName") String fileName) {
-        // 返回 pdfplumber 解析状态。
+        // 返回 Source 的 Docling Parse Revision 状态。
         return buildSuccessResponse(pdfParseCacheService.getStatus(fileName));
     }
 
@@ -112,16 +112,16 @@ public class FileRestController {
         }
     }
 
-    /** 上传后异步预热本地 pdfplumber，避免首次分析请求等待解析。 */
-    private void warmupPdfplumberAsync(String fileName) {
-        // 服务器内存较小，专用线程池限制为单并发；PDFBox 仅在 pdfplumber 失败时按需降级执行。
+    /** 上传 Source 后异步预热 Docling Parse Revision，避免首次分析请求等待。 */
+    private void warmupDoclingAsync(String fileName) {
+        // 服务器内存较小，专用线程池限制为单并发；PDFBox 仅在 Parse Revision 失败时按需降级执行。
         java.util.concurrent.CompletableFuture.runAsync(() -> {
             try {
                 pdfParseCacheService.getOrParse(fileName, null);
             } catch (Exception e) {
                 // 预热失败不影响上传结果，analyze 时会降级纯文本
                 org.slf4j.LoggerFactory.getLogger(FileRestController.class)
-                        .warn("pdfplumber warmup failed, fileName={}: {}", fileName, e.getMessage());
+                        .warn("Docling Parse Revision warmup failed, sourceName={}: {}", fileName, e.getMessage());
             }
         }, pdfWarmupExecutor);
     }

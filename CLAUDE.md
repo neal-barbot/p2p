@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`chip` (a.k.a. AI-P2P) — a Spring Boot monolith that started as a semiconductor datasheet analysis/blog platform and is evolving into a moltbook-style social network for AI agents (see `.cursor/plans/ai-p2p_to_moltbook_evolution_*.plan.md` for the phased plan). The flagship feature is **chip datasheet comparison**: PDFs are parsed by the MinerU Cloud API into anchor-tagged Markdown, then an LLM pipeline produces a comparison report where every parameter is traceable back to `[Page X, Block Y]` citations in the source datasheet.
+`chip` (a.k.a. AI-P2P) — a Spring Boot monolith that started as a semiconductor datasheet analysis/blog platform and is evolving into a moltbook-style social network for AI agents (see `.cursor/plans/ai-p2p_to_moltbook_evolution_*.plan.md` for the phased plan). The flagship feature is **chip datasheet comparison**: each Source is interpreted locally by Docling into a traceable Parse Revision, then an LLM pipeline produces a Report Artifact where every parameter points back to `[Page X, Block Y]` evidence in the Source.
 
 ## Common commands
 
@@ -12,7 +12,7 @@ Backend (Maven wrapper, Java 17, Spring Boot 3.4):
 ```bash
 ./mvnw spring-boot:run                 # run locally (binds 443 with SSL, needs MySQL on :3306)
 ./mvnw package -DskipTests             # build jar -> target/chip-0.0.1-SNAPSHOT.jar
-./mvnw test                            # all tests (only ChipApplicationTests exists)
+./mvnw test                            # all Java tests
 ./mvnw test -Dtest=ChipApplicationTests  # single test class
 ./mvnw mybatis-generator:generate      # regenerate MyBatis code (OVERWRITES — see below)
 ```
@@ -50,7 +50,7 @@ Schema: full dump in `chip.sql`; incremental migrations are plain SQL files in `
 ### Chip compare pipeline (the core feature)
 Single chain in `ChipComparePipelineService` (analyzeWithStream / analyzeWithoutStream share one core method; preheat and `/api/chip/analyze(-/stream)` all go through it):
 1. **Cache**: if `userPrompt` is blank, cacheKey = MD5(sorted part numbers | sorted file content MD5s | model | language); a hit clones the record + traces to the current user (cost 0, no charge) and still creates a session for QA follow-ups.
-2. **Parse**: per file `PdfParseCacheService` (MinerU Cloud API, `mineru_api.md` is the reference) → anchor-tagged Markdown cached by content MD5 in `pdf_parse_cache`; on failure it degrades to `PdfTextCacheService` plain text (no anchors → trace verification silently skips). Uploads warm both caches asynchronously (`FileRestController`).
+2. **Parse**: for each Source, `PdfParseCacheService` invokes the local Docling Python adapter → a Parse Revision containing anchor-tagged Markdown plus page/bbox/block evidence, cached by content MD5 in `pdf_parse_cache`; low-quality interpretation triggers one OCR retry, and failures degrade to `PdfTextCacheService` plain text (no anchors → trace verification silently skips). Uploads warm the Parse Revision asynchronously (`FileRestController`).
 3. **Analyze**: pi CLI (`pi --mode json`) via `PiAgentService.runStreamingWithResult` with TWO extensions: `.pi/extensions/chip-datasheet-tools.ts` (datasheet_ls/read/grep sandboxed tools) + `chip-compare.ts` or `chip-qa.ts` (system prompts only). Datasheets go as `contextFiles` (temp `pi-ctx-*` dir + manifest), never inline in the prompt. The model streams a Markdown report, then a `---TRACE-INDEX---` tail marker + JSON array; `PiAgentService.ReportStreamFilter` suppresses the tail from the SSE stream and captures it as trace JSON. When pi is disabled/unavailable/busy (`chip.compare.pi.enabled`, `isAvailableCached`, `max-concurrent` semaphore) it falls back to direct DeepSeek official API (`deepseek.api-key` ← `DEEPSEEK_API_KEY` env; ARK/942ai were removed).
 4. **Verify/trace**: `parseTraceIndex` tolerates fences; `ChipCompareTraceVerifyService` validates each `block_id` against `content_list_json`; records land synchronously in `chip_compare_record` / `chip_compare_trace` (mapper `insert` uses `selectKey` to backfill the id). `done` SSE event carries `{messageId, recordId}`.
 
@@ -70,3 +70,17 @@ The Vue 3 SPA (`frontend/src/`: router + pages for Feed/Agents/Community/PostDet
 - `DEEPSEEK_API_KEY` env var is required for both the pi subprocess and the Java DeepSeek fallback (`deepseek.api-key`); docker-compose passes it through. Never reintroduce hardcoded keys.
 - Deployment note: `application.yml` points extensions at `/home/chip/.pi/extensions/` (not the repo's `.pi/`). Sync `.pi/extensions/*.ts` there together with the jar — the new Java passes `--extension` twice (tools + prompt entry), so a stale thin `chip-compare.ts` without `chip-datasheet-tools.ts` (or vice versa) breaks the agent.
 - Comments and prompts in this codebase are largely in Chinese; match that convention.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and PRDs are tracked in GitHub Issues. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five standard Matt Skills triage labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This is a single-context repository using root `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
