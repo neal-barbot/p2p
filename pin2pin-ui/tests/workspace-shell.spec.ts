@@ -57,6 +57,8 @@ test("mobile keeps conversation primary and drawers restore keyboard focus", asy
   await expect(page.getByRole("heading", { name: "Sources" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Artifacts" })).toBeHidden();
 
+  const composer = page.locator("agent-interface textarea").first();
+  await composer.fill("draft survives");
   const sourceTrigger = page.getByRole("button", { name: "打开 Sources" });
   const artifactTrigger = page.getByRole("button", { name: "打开 Artifacts" });
   await sourceTrigger.focus();
@@ -72,6 +74,7 @@ test("mobile keeps conversation primary and drawers restore keyboard focus", asy
   await expect(page.getByRole("button", { name: "关闭 Sources" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(sourceTrigger).toBeFocused();
+  await expect(composer).toHaveValue("draft survives");
 
   await artifactTrigger.focus();
   await artifactTrigger.press("Enter");

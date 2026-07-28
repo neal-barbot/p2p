@@ -15,8 +15,13 @@ export class P2pAgentAdapter {
       throw new Error("Pin2Pin streaming is not enabled in this implementation slice.");
     },
   });
+  private readonly conversation = this.buildConversation();
 
   createConversation(): AgentInterface {
+    return this.conversation;
+  }
+
+  private buildConversation(): AgentInterface {
     const component = new AgentInterface();
     component.session = this.agent;
     component.enableAttachments = false;
