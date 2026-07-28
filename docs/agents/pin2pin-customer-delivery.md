@@ -3,7 +3,7 @@
 ## 本次可交付范围
 
 - 继续使用现有 Java Session 登录，不改变客户现有账号体系。
-- `/pin2pin-v2/?workspaceId=<session.uuid>` 提供 Pi Agent WebUI。
+- `/chip/compare-v2?workspaceId=<workspace.uuid>` 提供 Pi Agent WebUI。
 - 没有 Source 时可直接进行通用 Agent 问答。
 - 上传 PDF 后由服务端生成稳定 `sourceId`，异步创建 Docling Parse Revision。
 - Docling 不可用时允许 PDFBox 降级；界面明确显示 `degraded`。
@@ -15,9 +15,11 @@
 
 1. 在目标 MySQL 执行 `src/main/resources/sql/20260728_pin2pin_workspace_sources.sql`。
 2. 配置现有数据库、文件目录和 Java 登录环境。
-3. 通过服务器环境变量配置模型密钥；不要将密钥写入仓库或浏览器。
-4. 确认 Pi CLI、比较扩展与 Docling 服务可用。Pi 或 Docling 暂时不可用时，现有 DeepSeek/PDFBox 回退仍可工作。
-5. 如需调整单 PDF 上限，设置 `PIN2PIN_SOURCE_MAX_BYTES`；默认 64 MiB。
+3. 设置 `CHIP_COMPARE_V2_ENABLED=true`，否则新版入口会回退到 `/chip/compare`。
+4. 配置一对匹配的 `RSA_PUBLIC` 与 `RSA_PRIVATE`。前端登录页会使用 Java 服务注入的公钥，私钥只能保存在服务器密钥管理或环境变量中。
+5. 通过服务器环境变量配置模型密钥；不要将密钥写入仓库或浏览器。
+6. 确认 Pi CLI、比较扩展与 Docling 服务可用。Pi 或 Docling暂时不可用时，现有 DeepSeek/PDFBox 回退仍可工作。
+7. 如需调整单 PDF 上限，设置 `PIN2PIN_SOURCE_MAX_BYTES`；默认 64 MiB。
 
 ## 构建
 
@@ -48,4 +50,3 @@ cd ..
 ## 回退
 
 关闭新版入口或让客户直接使用 `/chip/compare`。新表 `pin2pin_source` 和已上传 PDF 可以保留，回退不需要删除数据。
-
