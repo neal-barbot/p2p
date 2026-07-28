@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -48,10 +49,35 @@ class Pin2PinHandoffRepositoryTest {
     void createDelegatesToMapper() {
         Pin2PinHandoffMapper mapper = mock(Pin2PinHandoffMapper.class);
         Pin2PinHandoffDO handoff = new Pin2PinHandoffDO();
+        when(mapper.insert(handoff)).thenReturn(1);
         Pin2PinHandoffRepository repository = new Pin2PinHandoffRepository(mapper);
 
         repository.create(handoff);
 
         verify(mapper).insert(eq(handoff));
+    }
+
+    @Test
+    void createRejectsUnexpectedInsertCount() {
+        Pin2PinHandoffMapper mapper = mock(Pin2PinHandoffMapper.class);
+        Pin2PinHandoffDO handoff = new Pin2PinHandoffDO();
+        when(mapper.insert(handoff)).thenReturn(0);
+        Pin2PinHandoffRepository repository = new Pin2PinHandoffRepository(mapper);
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> repository.create(handoff))
+                .withMessage("Expected one Pin2Pin handoff row to be inserted, but inserted 0");
+    }
+
+    @Test
+    void createRejectsMultipleInsertedRows() {
+        Pin2PinHandoffMapper mapper = mock(Pin2PinHandoffMapper.class);
+        Pin2PinHandoffDO handoff = new Pin2PinHandoffDO();
+        when(mapper.insert(handoff)).thenReturn(2);
+        Pin2PinHandoffRepository repository = new Pin2PinHandoffRepository(mapper);
+
+        assertThatIllegalStateException()
+                .isThrownBy(() -> repository.create(handoff))
+                .withMessage("Expected one Pin2Pin handoff row to be inserted, but inserted 2");
     }
 }
