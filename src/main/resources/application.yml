@@ -52,7 +52,7 @@ server:
 pin2pin:
   handoff:
     role: ${PIN2PIN_HANDOFF_ROLE:disabled}
-    agent-base-url: ${PIN2PIN_HANDOFF_AGENT_BASE_URL:}
+    agent-base-url: ${PIN2PIN_AGENT_BASE_URL:}
     ttl-seconds: ${PIN2PIN_HANDOFF_TTL_SECONDS:90}
 
 rsa:

@@ -3,6 +3,7 @@ package com.babata.chip.service;
 import com.babata.chip.config.Pin2PinHandoffProperties;
 import com.babata.chip.repository.Pin2PinHandoffRepository;
 import com.babata.chip.repository.entity.Pin2PinHandoffDO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.util.Date;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -20,17 +22,26 @@ import java.util.regex.Pattern;
 public class Pin2PinHandoffService {
     private static final Pattern HANDOFF_CODE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final long MAX_TTL_SECONDS = 300;
 
     private final Pin2PinHandoffRepository repository;
     private final Pin2PinHandoffProperties properties;
+    private final Clock clock;
 
+    @Autowired
     public Pin2PinHandoffService(Pin2PinHandoffRepository repository, Pin2PinHandoffProperties properties) {
+        this(repository, properties, Clock.systemUTC());
+    }
+
+    Pin2PinHandoffService(Pin2PinHandoffRepository repository, Pin2PinHandoffProperties properties, Clock clock) {
         this.repository = repository;
         this.properties = properties;
+        this.clock = clock;
     }
 
     public String issue(Integer userId, String workspaceUuid) {
         requireRole(Pin2PinHandoffProperties.Role.ISSUER);
+        validatedAgentBaseUri();
         if (userId == null || userId <= 0) {
             throw new IllegalArgumentException("Pin2Pin handoff user id must be a positive integer");
         }
@@ -38,15 +49,18 @@ public class Pin2PinHandoffService {
         if (ttlSeconds <= 0) {
             throw new IllegalStateException("Pin2Pin handoff TTL must be greater than zero seconds");
         }
+        if (ttlSeconds > MAX_TTL_SECONDS) {
+            throw new IllegalStateException("Pin2Pin handoff TTL must not exceed " + MAX_TTL_SECONDS + " seconds");
+        }
 
         String code = newCode();
-        Date now = new Date();
+        Date now = new Date(clock.millis());
         Pin2PinHandoffDO record = new Pin2PinHandoffDO();
         record.setCodeHash(sha256(code));
         record.setUserId(userId);
         record.setWorkspaceUuid(workspaceUuid);
         record.setCreatedAt(now);
-        record.setExpiresAt(new Date(now.getTime() + Math.multiplyExact(ttlSeconds, 1_000L)));
+        record.setExpiresAt(new Date(expiryMillis(now, ttlSeconds)));
         repository.create(record);
         return code;
     }
@@ -94,6 +108,14 @@ public class Pin2PinHandoffService {
 
     private IllegalStateException invalidBaseUrl() {
         return new IllegalStateException("Pin2Pin handoff agent base URL must be an HTTPS origin without path, query, fragment, or user info");
+    }
+
+    private long expiryMillis(Date issuedAt, long ttlSeconds) {
+        try {
+            return Math.addExact(issuedAt.getTime(), Math.multiplyExact(ttlSeconds, 1_000L));
+        } catch (ArithmeticException exception) {
+            throw new IllegalStateException("Pin2Pin handoff TTL produces an expiry outside the supported date range", exception);
+        }
     }
 
     private void validateCode(String code) {

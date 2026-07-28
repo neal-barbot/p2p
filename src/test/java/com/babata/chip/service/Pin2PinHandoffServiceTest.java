@@ -5,10 +5,14 @@ import com.babata.chip.repository.Pin2PinHandoffRepository;
 import com.babata.chip.repository.entity.Pin2PinHandoffDO;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Date;
@@ -39,6 +43,16 @@ class Pin2PinHandoffServiceTest {
             propertiesContext.withPropertyValues("pin2pin.handoff.role=" + role.name().toLowerCase())
                     .run(context -> assertThat(context.getBean(Pin2PinHandoffProperties.class).getRole()).isEqualTo(role));
         }
+    }
+
+    @Test
+    void applicationYamlBindsAgentBaseUrlFromDocumentedEnvironmentVariable() {
+        new ApplicationContextRunner()
+                .withInitializer(new ConfigDataApplicationContextInitializer())
+                .withUserConfiguration(HandoffPropertiesConfiguration.class)
+                .withPropertyValues("PIN2PIN_AGENT_BASE_URL=https://agent.example.com")
+                .run(context -> assertThat(context.getBean(Pin2PinHandoffProperties.class).getAgentBaseUrl())
+                        .isEqualTo("https://agent.example.com"));
     }
 
     @Test
@@ -158,9 +172,47 @@ class Pin2PinHandoffServiceTest {
         assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"));
     }
 
+    @Test
+    void issueRejectsMissingOrInvalidAgentBaseUrlBeforeCreatingHandoff() {
+        for (String agentBaseUrl : new String[]{"", "http://agent.example.com"}) {
+            Pin2PinHandoffRepository repository = mock(Pin2PinHandoffRepository.class);
+            Pin2PinHandoffProperties properties = issuerProperties();
+            properties.setAgentBaseUrl(agentBaseUrl);
+            Pin2PinHandoffService service = new Pin2PinHandoffService(repository, properties);
+
+            assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"));
+            verify(repository, never()).create(any());
+        }
+    }
+
+    @Test
+    void issueRejectsTtlAboveSafeMaximumBeforeCreatingHandoff() {
+        Pin2PinHandoffRepository repository = mock(Pin2PinHandoffRepository.class);
+        Pin2PinHandoffProperties properties = issuerProperties();
+        properties.setTtlSeconds(Long.MAX_VALUE);
+        Pin2PinHandoffService service = new Pin2PinHandoffService(repository, properties);
+
+        assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"));
+        verify(repository, never()).create(any());
+    }
+
+    @Test
+    void issueConvertsExpiryArithmeticOverflowToClearConfigurationError() {
+        Pin2PinHandoffRepository repository = mock(Pin2PinHandoffRepository.class);
+        Pin2PinHandoffProperties properties = issuerProperties();
+        properties.setTtlSeconds(1);
+        Pin2PinHandoffService service = new Pin2PinHandoffService(repository, properties,
+                Clock.fixed(Instant.ofEpochMilli(Long.MAX_VALUE - 500), ZoneOffset.UTC));
+
+        assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"))
+                .withMessageContaining("expiry outside the supported date range");
+        verify(repository, never()).create(any());
+    }
+
     private Pin2PinHandoffProperties issuerProperties() {
         Pin2PinHandoffProperties properties = new Pin2PinHandoffProperties();
         properties.setRole(Pin2PinHandoffProperties.Role.ISSUER);
+        properties.setAgentBaseUrl("https://agent.example.com");
         return properties;
     }
 
