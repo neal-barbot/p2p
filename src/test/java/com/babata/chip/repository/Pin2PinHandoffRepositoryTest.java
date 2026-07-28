@@ -52,7 +52,7 @@ class Pin2PinHandoffRepositoryTest {
         when(mapper.insert(handoff)).thenReturn(1);
         Pin2PinHandoffRepository repository = new Pin2PinHandoffRepository(mapper);
 
-        repository.create(handoff);
+        assertThat(repository.create(handoff)).isSameAs(handoff);
 
         verify(mapper).insert(eq(handoff));
     }

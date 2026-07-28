@@ -14,12 +14,13 @@ public class Pin2PinHandoffRepository {
         this.mapper = mapper;
     }
 
-    public void create(Pin2PinHandoffDO record) {
+    public Pin2PinHandoffDO create(Pin2PinHandoffDO record) {
         int inserted = mapper.insert(record);
         if (inserted != 1) {
             throw new IllegalStateException(
                     "Expected one Pin2Pin handoff row to be inserted, but inserted " + inserted);
         }
+        return record;
     }
 
     public Pin2PinHandoffDO consume(String codeHash, Date now) {
