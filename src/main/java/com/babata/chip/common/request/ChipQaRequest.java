@@ -7,6 +7,7 @@ public class ChipQaRequest {
     private Long sessionId;
     private List<String> fileList;
     private List<String> chipPartNumberList;
+    private List<String> parseRevisionIdList;
     private String language;
     private String modelName;
 
@@ -40,6 +41,14 @@ public class ChipQaRequest {
 
     public void setChipPartNumberList(List<String> chipPartNumberList) {
         this.chipPartNumberList = chipPartNumberList;
+    }
+
+    public List<String> getParseRevisionIdList() {
+        return parseRevisionIdList;
+    }
+
+    public void setParseRevisionIdList(List<String> parseRevisionIdList) {
+        this.parseRevisionIdList = parseRevisionIdList;
     }
 
     public String getLanguage() {

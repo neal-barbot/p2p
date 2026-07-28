@@ -86,6 +86,16 @@ public class PdfParseCacheService {
         return cached.getMarkdownWithAnchors();
     }
 
+    /** 读取已锁定的 Docling Parse Revision；不会触发重新解析。 */
+    public PdfParsedContentDTO getReadyRevision(String fileName) throws IOException {
+        String fileMd5 = getFileMd5(fileName);
+        PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
+        if (!isDoclingParseRevisionReady(cached)) {
+            return null;
+        }
+        return toDto(cached);
+    }
+
     public PdfParsedContentDTO getOrParse(String fileName, String chipPartNumber) throws Exception {
         String fileMd5 = getFileMd5(fileName);
         PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);

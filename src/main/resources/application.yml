@@ -90,6 +90,7 @@ alipay:
 chip:
   pin2pin:
     consume-amount: 0.01
+    source-max-bytes: ${PIN2PIN_SOURCE_MAX_BYTES:67108864}
   qa:
     free-daily-limit: 20
     consume-amount: 0.001

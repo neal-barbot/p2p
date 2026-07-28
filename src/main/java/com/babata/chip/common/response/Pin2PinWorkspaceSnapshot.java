@@ -11,6 +11,7 @@ public record Pin2PinWorkspaceSnapshot(
 ) {
     public record Workspace(
             String id,
+            Long sessionId,
             String title,
             List<String> sourceIds,
             String activeReportArtifactId
@@ -20,7 +21,12 @@ public record Pin2PinWorkspaceSnapshot(
     public record Source(
             String id,
             String fileName,
-            String status
+            String chipPartNumber,
+            String status,
+            String parseRevisionId,
+            boolean evidenceUsable,
+            String warningCode,
+            String errorCode
     ) {
     }
 

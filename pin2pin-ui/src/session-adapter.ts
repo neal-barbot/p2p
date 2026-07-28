@@ -38,7 +38,7 @@ export class WorkspaceLoadException extends Error {
 function toWorkspaceSnapshot(value: unknown): WorkspaceSnapshot {
   if (
     !isObject(value) ||
-    value.contractVersion !== "2026-07-27" ||
+    value.contractVersion !== "2026-07-28" ||
     !isWorkspace(value.workspace) ||
     !isSourceArray(value.sources) ||
     !isMessageArray(value.messages) ||
@@ -53,6 +53,7 @@ function isWorkspace(value: unknown): boolean {
   return (
     isObject(value) &&
     typeof value.id === "string" &&
+    typeof value.sessionId === "number" &&
     typeof value.title === "string" &&
     isStringArray(value.sourceIds) &&
     (value.activeReportArtifactId === null || typeof value.activeReportArtifactId === "string")
@@ -68,8 +69,13 @@ function isSourceArray(value: unknown): boolean {
         isObject(source) &&
         typeof source.id === "string" &&
         typeof source.fileName === "string" &&
+        typeof source.chipPartNumber === "string" &&
         typeof source.status === "string" &&
-        statuses.includes(source.status as SourceStatus),
+        statuses.includes(source.status as SourceStatus) &&
+        (source.parseRevisionId === null || typeof source.parseRevisionId === "string") &&
+        typeof source.evidenceUsable === "boolean" &&
+        (source.warningCode === null || typeof source.warningCode === "string") &&
+        (source.errorCode === null || typeof source.errorCode === "string"),
     )
   );
 }

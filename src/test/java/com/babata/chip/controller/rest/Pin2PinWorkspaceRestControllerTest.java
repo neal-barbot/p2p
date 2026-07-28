@@ -1,13 +1,18 @@
 package com.babata.chip.controller.rest;
 
+import com.babata.chip.common.UserCache;
+import com.babata.chip.common.UserContext;
 import com.babata.chip.repository.MessageRepository;
+import com.babata.chip.repository.Pin2PinSourceRepository;
 import com.babata.chip.repository.SessionRepository;
 import com.babata.chip.repository.entity.MessageDO;
 import com.babata.chip.repository.entity.SessionDO;
 import com.babata.chip.service.Pin2PinWorkspaceService;
+import com.babata.chip.service.Pin2PinAgentFacadeService;
+import com.babata.chip.service.Pin2PinSourceService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -22,16 +27,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class Pin2PinWorkspaceRestControllerTest {
     private SessionRepository sessionRepository;
     private MessageRepository messageRepository;
+    private Pin2PinSourceRepository sourceRepository;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         sessionRepository = mock(SessionRepository.class);
         messageRepository = mock(MessageRepository.class);
-        Pin2PinWorkspaceService service = new Pin2PinWorkspaceService(sessionRepository, messageRepository);
-        mvc = MockMvcBuilders.standaloneSetup(new Pin2PinWorkspaceRestController(service))
+        sourceRepository = mock(Pin2PinSourceRepository.class);
+        Pin2PinWorkspaceService service = new Pin2PinWorkspaceService(
+                sessionRepository,
+                messageRepository,
+                sourceRepository
+        );
+        when(sourceRepository.listAuthorized("ws_nssine", 7)).thenReturn(List.of());
+        Pin2PinSourceService sourceService = mock(Pin2PinSourceService.class);
+        Pin2PinAgentFacadeService agentService = mock(Pin2PinAgentFacadeService.class);
+        mvc = MockMvcBuilders.standaloneSetup(
+                        new Pin2PinWorkspaceRestController(service, sourceService, agentService, Runnable::run)
+                )
                 .setControllerAdvice(new Pin2PinWorkspaceRestExceptionHandler())
                 .build();
+    }
+
+    @AfterEach
+    void tearDown() {
+        UserCache.setUserContext(null);
     }
 
     @Test
@@ -41,13 +62,13 @@ class Pin2PinWorkspaceRestControllerTest {
         when(sessionRepository.getSessionByUuid("ws_nssine")).thenReturn(workspace);
         when(messageRepository.getSessionMessages(41L)).thenReturn(List.of(message));
 
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute("userid", 7);
+        authenticate(7);
 
-        mvc.perform(get("/api/pin2pin/v2/workspaces/ws_nssine").session(session))
+        mvc.perform(get("/api/pin2pin/v2/workspaces/ws_nssine"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contractVersion").value("2026-07-27"))
+                .andExpect(jsonPath("$.contractVersion").value("2026-07-28"))
                 .andExpect(jsonPath("$.workspace.id").value("ws_nssine"))
+                .andExpect(jsonPath("$.workspace.sessionId").value(41))
                 .andExpect(jsonPath("$.workspace.title").value("NS800RT replacement study"))
                 .andExpect(jsonPath("$.workspace.sourceIds").isArray())
                 .andExpect(jsonPath("$.sources").isArray())
@@ -61,10 +82,9 @@ class Pin2PinWorkspaceRestControllerTest {
         when(sessionRepository.getSessionByUuid("ws_nssine"))
                 .thenReturn(workspace(41L, 7L, "ws_nssine", "Private study"));
 
-        MockHttpSession session = new MockHttpSession();
-        session.setAttribute("userid", 8);
+        authenticate(8);
 
-        mvc.perform(get("/api/pin2pin/v2/workspaces/ws_nssine").session(session))
+        mvc.perform(get("/api/pin2pin/v2/workspaces/ws_nssine"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("workspace_forbidden"));
     }
@@ -92,5 +112,13 @@ class Pin2PinWorkspaceRestControllerTest {
         message.setRole(role);
         message.setContent(content);
         return message;
+    }
+
+    private static void authenticate(int userId) {
+        UserContext context = new UserContext();
+        context.setUserid(userId);
+        context.setAuthority((byte) 3);
+        context.setLoginFlag(true);
+        UserCache.setUserContext(context);
     }
 }

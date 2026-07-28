@@ -435,15 +435,20 @@ public class ChipComparePipelineService {
     private List<PdfParsedContentDTO> parseAll(ChipAnalyzeRequest request) throws Exception {
         int size = request.getFileList().size();
         if (size == 1) {
-            return List.of(parseOne(request.getFileList().get(0), request.getChipPartNumberList().get(0)));
+            return List.of(parseOne(
+                    request.getFileList().get(0),
+                    request.getChipPartNumberList().get(0),
+                    revisionAt(request, 0)
+            ));
         }
         List<CompletableFuture<PdfParsedContentDTO>> futures = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
             String fileName = request.getFileList().get(i);
             String chipPartNumber = request.getChipPartNumberList().get(i);
+            String parseRevisionId = revisionAt(request, i);
             futures.add(CompletableFuture.supplyAsync(() -> {
                 try {
-                    return parseOne(fileName, chipPartNumber);
+                    return parseOne(fileName, chipPartNumber, parseRevisionId);
                 } catch (Exception e) {
                     throw new CompletionException(e);
                 }
@@ -466,17 +471,44 @@ public class ChipComparePipelineService {
 
     /** 单文件解析 + 纯文本降级（与原串行逻辑等价） */
     private PdfParsedContentDTO parseOne(String fileName, String chipPartNumber) throws Exception {
+        return parseOne(fileName, chipPartNumber, null);
+    }
+
+    private PdfParsedContentDTO parseOne(
+            String fileName,
+            String chipPartNumber,
+            String parseRevisionId
+    ) throws Exception {
+        if (StringUtils.startsWith(parseRevisionId, "docling:")) {
+            PdfParsedContentDTO revision = pdfParseCacheService.getReadyRevision(fileName);
+            if (revision == null) {
+                throw new IllegalStateException("selected_parse_revision_unavailable");
+            }
+            return revision;
+        }
+        if (StringUtils.startsWith(parseRevisionId, "pdfbox:")) {
+            return pdfBoxRevision(fileName);
+        }
         try {
             return pdfParseCacheService.getOrParse(fileName, chipPartNumber);
         } catch (Exception doclingEx) {
             log.warn("Docling Parse Revision failed, fallback to PDFBox text, sourceName={}: {}",
                     fileName, doclingEx.getMessage());
-            String text = pdfTextCacheService.getOrParse(fileName);
-            PdfParsedContentDTO dto = new PdfParsedContentDTO();
-            dto.setMarkdownWithAnchors(text);
-            dto.setContentListJson(null);
-            return dto;
+            return pdfBoxRevision(fileName);
         }
+    }
+
+    private PdfParsedContentDTO pdfBoxRevision(String fileName) throws Exception {
+        String text = pdfTextCacheService.getOrParse(fileName);
+        PdfParsedContentDTO dto = new PdfParsedContentDTO();
+        dto.setMarkdownWithAnchors(text);
+        dto.setContentListJson(null);
+        return dto;
+    }
+
+    private String revisionAt(ChipAnalyzeRequest request, int index) {
+        List<String> revisions = request.getParseRevisionIdList();
+        return revisions != null && index < revisions.size() ? revisions.get(index) : null;
     }
 
     private Map<String, String> buildContextFiles(List<String> chipPartNumbers, List<PdfParsedContentDTO> parsedContents) {

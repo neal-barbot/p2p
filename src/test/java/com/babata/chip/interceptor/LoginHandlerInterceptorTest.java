@@ -35,11 +35,13 @@ class LoginHandlerInterceptorTest {
     @Test
     void protectedHtmlRouteStillRedirectsToLogin() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/chip/compare-v2");
+        request.setQueryString("workspaceId=ws_nssine");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         boolean allowed = interceptor.preHandle(request, response, new Object());
 
         assertThat(allowed).isFalse();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/login?redirect_url=/chip/compare-v2");
+        assertThat(response.getRedirectedUrl())
+                .isEqualTo("/login?redirect_url=%2Fchip%2Fcompare-v2%3FworkspaceId%3Dws_nssine");
     }
 }

@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { SourceStatus } from "./contracts";
+import type { SourceStatus, StreamTraceEvent } from "./contracts";
 import { P2pAgentAdapter } from "./p2p-agent-adapter";
 import { WorkspaceStore } from "./workspace-store";
 
@@ -17,9 +17,22 @@ export class Pin2PinWorkbench extends LitElement {
 
   @property({ attribute: "workspace-id" }) workspaceId = "";
   @state() private drawer: Drawer = null;
+  @state() private traceEvents: StreamTraceEvent[] = [];
+  @state() private activeReport: unknown = null;
+  @state() private actionError = "";
 
   private readonly store = new WorkspaceStore();
-  private readonly agentAdapter = new P2pAgentAdapter();
+  private readonly agentAdapter = new P2pAgentAdapter({
+    selectedSources: () => this.store.selectedSourceReferences(),
+    onTrace: (event) => {
+      this.traceEvents = [...this.traceEvents.slice(-7), event];
+    },
+    onReport: (report) => {
+      this.activeReport = report;
+      this.requestUpdate();
+    },
+  });
+  private parsePollTimer?: number;
   private drawerReturnFocus?: HTMLButtonElement;
   private readonly onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape" && this.drawer) {
@@ -39,12 +52,21 @@ export class Pin2PinWorkbench extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this.unsubscribeStore = this.store.subscribe(() => this.requestUpdate());
+    this.unsubscribeStore = this.store.subscribe(() => {
+      if (this.store.snapshot && this.workspaceId) {
+        this.agentAdapter.setWorkspace(this.workspaceId, this.store.snapshot);
+        this.scheduleParseRefresh();
+      }
+      this.requestUpdate();
+    });
     window.addEventListener("keydown", this.onKeyDown);
   }
 
   disconnectedCallback(): void {
     this.unsubscribeStore?.();
+    if (this.parsePollTimer) {
+      window.clearTimeout(this.parsePollTimer);
+    }
     window.removeEventListener("keydown", this.onKeyDown);
     super.disconnectedCallback();
   }
@@ -118,10 +140,21 @@ export class Pin2PinWorkbench extends LitElement {
             ${this.renderSources()}
           </aside>
           <section class="region conversation-region" data-region="conversation">
-            <div class="region-heading">
-              <p class="eyebrow">Grounded research</p>
-              <h2>Conversation</h2>
+            <div class="region-heading conversation-heading">
+              <div>
+                <p class="eyebrow">Grounded research</p>
+                <h2>Conversation</h2>
+              </div>
+              <button
+                class="compare-button"
+                type="button"
+                ?disabled=${this.store.selectedSourceIds.size < 2 || this.agentAdapter.isStreaming}
+                @click=${this.startComparison}
+              >
+                生成 Pin2Pin 对比
+              </button>
             </div>
+            ${this.actionError ? html`<p class="action-error" role="alert">${this.actionError}</p>` : nothing}
             ${this.renderConversation()}
           </section>
           <aside class="region artifact-region" data-region="artifact">
@@ -139,24 +172,78 @@ export class Pin2PinWorkbench extends LitElement {
     return html`
       <div class="region-heading">
         <p class="eyebrow">Evidence set</p>
-        <h2>Sources</h2>
+        <div class="source-heading-row">
+          <h2>Sources</h2>
+          <label class="upload-button">
+            ${this.store.uploadingSource ? "上传中…" : "上传 PDF"}
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              ?disabled=${this.store.uploadingSource}
+              @change=${this.onSourceFile}
+            />
+          </label>
+        </div>
       </div>
       <div class="region-body">
         ${
+          this.store.sourceError
+            ? html`<p class="source-error" role="alert">${this.store.sourceError}</p>`
+            : nothing
+        }
+        ${
           sources.length === 0
-            ? html`<p class="empty-copy">此 Workspace 尚未链接 Source。</p>`
+            ? html`<p class="empty-copy">上传两份芯片 PDF，即可做 Pin2Pin 对比。无资料时仍可直接问 Agent。</p>`
             : sources.map(
                 (source) => html`
                   <article class="source-tile">
-                    <span class="status-dot status-${source.status}" aria-hidden="true"></span>
+                    <input
+                      class="source-checkbox"
+                      type="checkbox"
+                      aria-label=${`选择 ${source.fileName}`}
+                      .checked=${this.store.selectedSourceIds.has(source.id)}
+                      ?disabled=${!source.evidenceUsable}
+                      @change=${() => this.store.toggleSource(source.id)}
+                    />
                     <div>
                       <strong>${source.fileName}</strong>
-                      <p>${source.id}</p>
+                      <p>${source.chipPartNumber || source.id}</p>
+                      ${
+                        source.warningCode
+                          ? html`<p class="source-warning">${sourceIssueLabel(source.warningCode)}</p>`
+                          : nothing
+                      }
+                      ${
+                        source.errorCode
+                          ? html`<p class="source-error">${sourceIssueLabel(source.errorCode)}</p>`
+                          : nothing
+                      }
                     </div>
-                    <span class="status-label">${sourceStatusLabel(source.status)}</span>
+                    <div class="source-state">
+                      <span class="status-dot status-${source.status}" aria-hidden="true"></span>
+                      <span class="status-label">${sourceStatusLabel(source.status)}</span>
+                    </div>
+                    ${
+                      source.status === "failed" || source.status === "degraded"
+                        ? html`
+                            <button
+                              class="source-retry"
+                              type="button"
+                              @click=${() => this.store.retrySource(this.workspaceId, source.id)}
+                            >
+                              重新解析
+                            </button>
+                          `
+                        : nothing
+                    }
                   </article>
                 `,
               )
+        }
+        ${
+          this.store.selectedSourceIds.size > 0
+            ? html`<p class="selection-summary">已选择 ${this.store.selectedSourceIds.size} 份证据</p>`
+            : nothing
         }
       </div>
     `;
@@ -176,6 +263,16 @@ export class Pin2PinWorkbench extends LitElement {
       </div>
       <div class="region-body artifact-list">
         ${
+          this.activeReport
+            ? html`
+                <section class="active-report" aria-label="最新 Pin2Pin 报告">
+                  <strong>最新 Pin2Pin 报告</strong>
+                  <pre>${JSON.stringify(this.activeReport, null, 2)}</pre>
+                </section>
+              `
+            : nothing
+        }
+        ${
           artifacts.length === 0
             ? html`<p class="empty-copy">生成的 Report Artifact 将显示在这里。</p>`
             : artifacts.map(
@@ -188,6 +285,23 @@ export class Pin2PinWorkbench extends LitElement {
               )
         }
       </div>
+      ${
+        this.traceEvents.length
+          ? html`
+              <section class="trace-panel" aria-label="Agent 执行轨迹">
+                <strong>Agent 执行轨迹</strong>
+                ${this.traceEvents.map(
+                  (event) => html`
+                    <p>
+                      <span>${event.toolName ?? event.phase ?? "Agent"}</span>
+                      ${event.summary ?? "执行完成"}
+                    </p>
+                  `,
+                )}
+              </section>
+            `
+          : nothing
+      }
       <div class="pi-artifact-mount">${panel}</div>
     `;
   }
@@ -256,6 +370,42 @@ export class Pin2PinWorkbench extends LitElement {
     }
   }
 
+  private readonly onSourceFile = (event: Event): void => {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (file) {
+      void this.store.uploadSource(this.workspaceId, file);
+    }
+  };
+
+  private readonly startComparison = async (): Promise<void> => {
+    this.actionError = "";
+    this.traceEvents = [];
+    this.activeReport = null;
+    try {
+      await this.agentAdapter.startComparison();
+    } catch (error) {
+      this.actionError = error instanceof Error ? error.message : "Pin2Pin 对比失败。";
+    }
+  };
+
+  private scheduleParseRefresh(): void {
+    if (this.parsePollTimer) {
+      window.clearTimeout(this.parsePollTimer);
+      this.parsePollTimer = undefined;
+    }
+    const parsing = this.store.snapshot?.sources.some(
+      (source) => source.status === "uploading" || source.status === "parsing",
+    );
+    if (parsing && this.workspaceId) {
+      this.parsePollTimer = window.setTimeout(() => {
+        this.parsePollTimer = undefined;
+        void this.store.refresh(this.workspaceId);
+      }, 2000);
+    }
+  }
+
   private trapDrawerFocus(event: KeyboardEvent): void {
     const drawer = this.querySelector<HTMLElement>(".mobile-drawer");
     if (!drawer) {
@@ -294,6 +444,14 @@ function sourceStatusLabel(status: SourceStatus): string {
     failed: "失败",
   };
   return labels[status];
+}
+
+function sourceIssueLabel(code: string): string {
+  const labels: Record<string, string> = {
+    docling_failed_pdfbox_fallback: "Docling 解析失败，当前使用纯文本；引用定位可能不完整。",
+    parse_failed: "PDF 解析失败，请确认文件可读取后重新解析。",
+  };
+  return labels[code] ?? `Source 处理异常（${code}）`;
 }
 
 declare global {

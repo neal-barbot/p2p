@@ -9,6 +9,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
 
 import java.nio.charset.StandardCharsets;
+import java.net.URLEncoder;
 
 @Component
 public class LoginHandlerInterceptor implements HandlerInterceptor {
@@ -24,7 +25,12 @@ public class LoginHandlerInterceptor implements HandlerInterceptor {
                         """.trim());
                 return false;
             }
-            response.sendRedirect("/login?redirect_url=" + request.getRequestURI());
+            String redirectTarget = request.getRequestURI();
+            if (request.getQueryString() != null) {
+                redirectTarget += "?" + request.getQueryString();
+            }
+            response.sendRedirect("/login?redirect_url="
+                    + URLEncoder.encode(redirectTarget, StandardCharsets.UTF_8));
             return false;
         }
         return HandlerInterceptor.super.preHandle(request, response, handler);

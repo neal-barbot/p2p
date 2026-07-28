@@ -8,9 +8,10 @@ describe("WorkspaceStore", () => {
       expect(String(input)).toBe("/api/pin2pin/v2/workspaces/ws_nssine");
       return new Response(
         JSON.stringify({
-          contractVersion: "2026-07-27",
+          contractVersion: "2026-07-28",
           workspace: {
             id: "ws_nssine",
+            sessionId: 17,
             title: "NS800RT replacement study",
             sourceIds: ["src_17"],
             activeReportArtifactId: null,
@@ -19,7 +20,12 @@ describe("WorkspaceStore", () => {
             {
               id: "src_17",
               fileName: "datasheet.pdf",
+              chipPartNumber: "NS800RT",
               status: "ready",
+              parseRevisionId: "docling:abc",
+              evidenceUsable: true,
+              warningCode: null,
+              errorCode: null,
             },
           ],
           messages: [],
@@ -63,14 +69,24 @@ describe("WorkspaceStore", () => {
       new HttpSessionAdapter(async () =>
         new Response(
           JSON.stringify({
-            contractVersion: "2026-07-27",
+            contractVersion: "2026-07-28",
             workspace: {
               id: "ws_nssine",
+              sessionId: 17,
               title: "Study",
               sourceIds: ["src_17"],
               activeReportArtifactId: null,
             },
-            sources: [{ id: "src_17", fileName: "datasheet.pdf", status: "secret" }],
+            sources: [{
+              id: "src_17",
+              fileName: "datasheet.pdf",
+              chipPartNumber: "",
+              status: "secret",
+              parseRevisionId: null,
+              evidenceUsable: false,
+              warningCode: null,
+              errorCode: null,
+            }],
             messages: [],
             reportArtifacts: [],
           }),
