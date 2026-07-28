@@ -12,7 +12,7 @@ describe("WorkspaceStore", () => {
           workspace: {
             id: "ws_nssine",
             sessionId: 17,
-            title: "NS800RT replacement study",
+            title: "Pin2Pin comparison study",
             sourceIds: ["src_17"],
             activeReportArtifactId: null,
           },
