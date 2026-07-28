@@ -136,7 +136,7 @@ public class ChipComparePipelineService {
     @Value("${deepseek.api-key:}")
     private String deepSeekApiKey;
 
-    @Value("${deepseek.base-url:https://api.deepseek.com/v1/chat/completions}")
+    @Value("${deepseek.base-url:https://api.deepseek.com/chat/completions}")
     private String deepSeekApiUrl;
 
     public PipelineResult analyzeWithStream(SseEmitter emitter, ChipAnalyzeRequest request, UserContext userContext) throws Exception {

@@ -33,6 +33,7 @@ services:
       SERVER_SSL_ENABLED: "false"
       DOCLING_PYTHON: /opt/docling-venv/bin/python
       DOCLING_SCRIPT: /app/docling_to_markdown.py
+      DOCLING_ARTIFACTS_PATH: /root/.cache/docling/models
       DOCLING_TIMEOUT_SECONDS: "300"
       DOCLING_MIN_TEXT_CHARS: "80"
       DOCLING_MAX_GARBLE_RATIO: "0.05"
@@ -43,9 +44,9 @@ services:
       CHIP_COMPARE_PI_ENABLED: "false"
       # CHIP_COMPARE_PI_COMMAND: /usr/local/bin/pi
       # CHIP_COMPARE_PI_WORKDIR: /app
-      # CHIP_COMPARE_PI_EXTENSIONPATH: /app/.pi/extensions/chip-compare.ts
-      # CHIP_COMPARE_PI_QAEXTENSIONPATH: /app/.pi/extensions/chip-qa.ts
-      # CHIP_COMPARE_PI_TOOLSEXTENSIONPATH: /app/.pi/extensions/chip-datasheet-tools.ts
+      # CHIP_COMPARE_PI_EXTENSION_PATH: /app/.pi/extensions/chip-compare.ts
+      # CHIP_COMPARE_PI_QA_EXTENSION_PATH: /app/.pi/extensions/chip-qa.ts
+      # CHIP_COMPARE_PI_TOOLS_EXTENSION_PATH: /app/.pi/extensions/chip-datasheet-tools.ts
     ports:
       - "8080:8080"
     volumes:

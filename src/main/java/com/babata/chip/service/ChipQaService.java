@@ -43,7 +43,7 @@ import java.util.*;
 public class ChipQaService {
     private static final Logger log = LoggerFactory.getLogger(ChipQaService.class);
 
-    @Value("${deepseek.base-url:https://api.deepseek.com/v1/chat/completions}")
+    @Value("${deepseek.base-url:https://api.deepseek.com/chat/completions}")
     private String deepSeekApiUrl;
 
     /** DeepSeek 回退路径密钥，走 DEEPSEEK_API_KEY 环境变量，不再硬编码 */

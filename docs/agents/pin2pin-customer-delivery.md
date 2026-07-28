@@ -18,12 +18,14 @@
 3. 设置 `CHIP_COMPARE_V2_ENABLED=true`，否则新版入口会回退到 `/chip/compare`。
 4. 配置一对匹配的 `RSA_PUBLIC` 与 `RSA_PRIVATE`。前端登录页会使用 Java 服务注入的公钥，私钥只能保存在服务器密钥管理或环境变量中。
 5. 通过服务器环境变量配置模型密钥；不要将密钥写入仓库或浏览器。
-6. 确认 Pi CLI、比较扩展与 Docling 服务可用。Pi 或 Docling暂时不可用时，现有 DeepSeek/PDFBox 回退仍可工作。
-7. 如需调整单 PDF 上限，设置 `PIN2PIN_SOURCE_MAX_BYTES`；默认 64 MiB。
+6. 安装 Node.js 22.19+，在仓库根目录执行 `npm ci`，并将 `CHIP_COMPARE_PI_COMMAND` 指向仓库内的 `node_modules/.bin/pi`。
+7. 为 Docling 建立独立 Python 3.10+ 环境，安装 `scripts/requirements-docling.txt`，执行 `docling-tools models download`，然后配置 `DOCLING_PYTHON` 和 `DOCLING_ARTIFACTS_PATH`。Pi 或 Docling 暂时不可用时，现有 DeepSeek/PDFBox 回退仍可工作。
+8. 如需调整单 PDF 上限，设置 `PIN2PIN_SOURCE_MAX_BYTES`；默认 64 MiB。
 
 ## 构建
 
 ```bash
+npm ci
 cd pin2pin-ui
 npm ci
 npm run check
@@ -32,6 +34,16 @@ npm run test:browser
 cd ..
 ./mvnw test
 ./mvnw package -DskipTests
+```
+
+本地运行示例（密钥只通过服务器环境注入）：
+
+```bash
+export DEEPSEEK_API_KEY="<server-secret>"
+export CHIP_COMPARE_PI_COMMAND="$PWD/node_modules/.bin/pi"
+export DOCLING_PYTHON="$HOME/.local/share/p2p/docling-venv/bin/python"
+export DOCLING_ARTIFACTS_PATH="$HOME/.local/share/p2p/docling-models"
+./mvnw spring-boot:run
 ```
 
 前端生产产物由 Vite 写入 `src/main/resources/static/pin2pin-v2/`，随后随 Spring Boot JAR 一起发布。

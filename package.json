@@ -21,7 +21,13 @@
     "url": "https://github.com/crazyboyonline/AI-P2P/issues"
   },
   "homepage": "https://github.com/crazyboyonline/AI-P2P#readme",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "devDependencies": {
     "@playwright/test": "^1.58.2"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "0.82.1"
   }
 }

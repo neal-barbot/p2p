@@ -104,7 +104,7 @@ chip:
       provider: deepseek
       default-model: deepseek-v4-flash
       enabled: true
-      allowed-models: deepseek-v4-flash,deepseek-chat,deepseek-reasoner
+      allowed-models: deepseek-v4-flash,deepseek-v4-pro
       max-concurrent: 4
       acquire-timeout-ms: 3000
       inline-context-enabled: true
@@ -116,7 +116,7 @@ chip:
 # DeepSeek 官方 API（compare/QA 的 pi 回退路径使用；pi 子进程读取同名环境变量）
 deepseek:
   api-key: ${DEEPSEEK_API_KEY:}
-  base-url: https://api.deepseek.com/v1/chat/completions
+  base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com/chat/completions}
 
 docling:
   python: ${DOCLING_PYTHON:/home/chip/.venv-docling/bin/python}
