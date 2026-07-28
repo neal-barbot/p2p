@@ -124,7 +124,7 @@ export class Pin2PinWorkbench extends LitElement {
         <header class="workbench-header" ?inert=${this.drawer !== null}>
           <div>
             <p class="eyebrow">Pin2Pin Research Workspace</p>
-            <h1>${snapshot.workspace.title}</h1>
+            <h1>${displayWorkspaceTitle(snapshot.workspace.title)}</h1>
           </div>
           <div class="header-actions">
             <button
@@ -481,6 +481,12 @@ function sourceStatusLabel(status: SourceStatus): string {
     failed: "失败",
   };
   return labels[status];
+}
+
+function displayWorkspaceTitle(title: string): string {
+  return title.trim().toLowerCase() === "ns800rt replacement study"
+    ? "Pin2Pin comparison study"
+    : title;
 }
 
 function sourceIssueLabel(code: string): string {

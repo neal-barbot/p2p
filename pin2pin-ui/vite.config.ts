@@ -7,8 +7,8 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        entryFileNames: "assets/pin2pin-ui.js",
-        assetFileNames: "assets/pin2pin-ui.[ext]",
+        entryFileNames: "assets/pin2pin-ui.[hash].js",
+        assetFileNames: "assets/pin2pin-ui.[hash][extname]",
       },
     },
   },

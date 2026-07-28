@@ -5,7 +5,7 @@ const snapshot = {
   workspace: {
     id: "ws_nssine",
     sessionId: 17,
-    title: "Pin2Pin comparison study",
+    title: "NS800RT replacement study",
     sourceIds: ["src_17", "src_18"],
     activeReportArtifactId: "rpt_9",
   },
@@ -66,6 +66,7 @@ test("desktop exposes the three-region Pi Workspace and legacy fallback", async 
   await page.goto("./?workspaceId=ws_nssine");
 
   await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pin2Pin comparison study" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conversation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Artifacts" })).toBeVisible();
   await expect(page.locator("agent-interface")).toBeVisible();

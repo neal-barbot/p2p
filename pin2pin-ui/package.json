@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && node scripts/copy-katex-fonts.mjs",
+    "build": "vite build && node scripts/copy-katex-fonts.mjs && node scripts/sync-thymeleaf-entry.mjs",
     "check": "tsc --noEmit",
     "dev": "vite --host 127.0.0.1",
     "test": "vitest run",
