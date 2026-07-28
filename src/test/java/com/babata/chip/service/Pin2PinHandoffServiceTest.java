@@ -4,7 +4,13 @@ import com.babata.chip.config.Pin2PinHandoffProperties;
 import com.babata.chip.repository.Pin2PinHandoffRepository;
 import com.babata.chip.repository.entity.Pin2PinHandoffDO;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,6 +23,23 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class Pin2PinHandoffServiceTest {
+    private final ApplicationContextRunner propertiesContext = new ApplicationContextRunner()
+            .withUserConfiguration(HandoffPropertiesConfiguration.class);
+
+    @Test
+    void handoffPropertiesBindDefaultsAndEachExplicitRole() {
+        propertiesContext.run(context -> {
+            Pin2PinHandoffProperties properties = context.getBean(Pin2PinHandoffProperties.class);
+            assertThat(properties.getRole()).isEqualTo(Pin2PinHandoffProperties.Role.DISABLED);
+            assertThat(properties.getAgentBaseUrl()).isEmpty();
+            assertThat(properties.getTtlSeconds()).isEqualTo(90);
+        });
+
+        for (Pin2PinHandoffProperties.Role role : Pin2PinHandoffProperties.Role.values()) {
+            propertiesContext.withPropertyValues("pin2pin.handoff.role=" + role.name().toLowerCase())
+                    .run(context -> assertThat(context.getBean(Pin2PinHandoffProperties.class).getRole()).isEqualTo(role));
+        }
+    }
 
     @Test
     void issueStoresOnlyHashAndExpiryWithinConfiguredTtl() {
@@ -32,7 +55,10 @@ class Pin2PinHandoffServiceTest {
         assertThat(code).matches("[0-9a-f]{64}");
         org.mockito.ArgumentCaptor<Pin2PinHandoffDO> record = org.mockito.ArgumentCaptor.forClass(Pin2PinHandoffDO.class);
         verify(repository).create(record.capture());
-        assertThat(record.getValue().getCodeHash()).isNotEqualTo(code).matches("[0-9a-f]{64}");
+        assertThat(record.getValue().getCodeHash())
+                .isEqualTo(sha256(code))
+                .isNotEqualTo(code)
+                .matches("[0-9a-f]{64}");
         assertThat(record.getValue().getUserId()).isEqualTo(42);
         assertThat(record.getValue().getWorkspaceUuid()).isEqualTo("workspace-uuid");
         assertThat(record.getValue().getExpiresAt()).isBetween(
@@ -73,6 +99,8 @@ class Pin2PinHandoffServiceTest {
                 () -> new Pin2PinHandoffService(repository, consumerProperties()).issue(1, "workspace"));
         assertThatIllegalStateException().isThrownBy(
                 () -> new Pin2PinHandoffService(repository, issuerProperties()).consume("a".repeat(64)));
+        assertThatIllegalStateException().isThrownBy(
+                () -> new Pin2PinHandoffService(repository, consumerProperties()).agentHandoffUrl("a".repeat(64)));
     }
 
     @Test
@@ -126,6 +154,8 @@ class Pin2PinHandoffServiceTest {
         assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"));
         properties.setTtlSeconds(90);
         assertThatIllegalArgumentException().isThrownBy(() -> service.issue(0, "workspace"));
+        properties.setTtlSeconds(-1);
+        assertThatIllegalStateException().isThrownBy(() -> service.issue(1, "workspace"));
     }
 
     private Pin2PinHandoffProperties issuerProperties() {
@@ -138,5 +168,24 @@ class Pin2PinHandoffServiceTest {
         Pin2PinHandoffProperties properties = new Pin2PinHandoffProperties();
         properties.setRole(Pin2PinHandoffProperties.Role.CONSUMER);
         return properties;
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(hash.length * 2);
+            for (byte valueByte : hash) {
+                hex.append(Character.forDigit((valueByte >>> 4) & 0xf, 16));
+                hex.append(Character.forDigit(valueByte & 0xf, 16));
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new AssertionError(exception);
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableConfigurationProperties(Pin2PinHandoffProperties.class)
+    static class HandoffPropertiesConfiguration {
     }
 }
