@@ -43,6 +43,19 @@ public class SessionRepository {
         return res.get(0);
     }
 
+    public SessionDO getSessionByUuid(String workspaceId) {
+        if (workspaceId == null || workspaceId.isBlank()) {
+            return null;
+        }
+        SessionDOExample example = new SessionDOExample();
+        example.createCriteria().andUuidEqualTo(workspaceId);
+        List<SessionDO> res = sessionMapper.selectByExample(example);
+        if (CollectionUtils.isEmpty(res)) {
+            return null;
+        }
+        return res.get(0);
+    }
+
     public void updateSession(SessionDO sessionDO) {
         if (sessionDO == null) {
             return;
