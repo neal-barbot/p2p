@@ -49,6 +49,12 @@ server:
     http2:
       enabled: true
 
+pin2pin:
+  handoff:
+    role: ${PIN2PIN_HANDOFF_ROLE:disabled}
+    agent-base-url: ${PIN2PIN_HANDOFF_AGENT_BASE_URL:}
+    ttl-seconds: ${PIN2PIN_HANDOFF_TTL_SECONDS:90}
+
 rsa:
   public: ${RSA_PUBLIC:}
   private: ${RSA_PRIVATE:}
