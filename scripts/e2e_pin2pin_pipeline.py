@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin2Pin full-pipeline E2E: login → upload×2 → MinerU ready → markdown → analyze SSE → page DOM checks.
+"""Pin2Pin 全链路 E2E：登录 → 上传两个 Source → Parse Revision 就绪 → 分析 SSE → 页面 DOM 检查。
 
 Usage:
   python3 scripts/e2e_pin2pin_pipeline.py [--base-url URL] [--report PATH] [--label LABEL]
@@ -452,7 +452,7 @@ def score_slos(results: Dict[str, Any]) -> List[Dict[str, Any]]:
     for i, p in enumerate(parses):
         rows.append(
             {
-                "metric": f"MinerU ready chip{i+1}",
+                "metric": f"Parse Revision ready chip{i+1}",
                 "target": f"≤ {SLO_PARSE_READY_S}s",
                 "actual": p.get("elapsed_s"),
                 "pass": bool(p.get("ok")) and float(p.get("elapsed_s") or 999) <= SLO_PARSE_READY_S,

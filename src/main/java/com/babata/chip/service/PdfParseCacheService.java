@@ -35,9 +35,9 @@ public class PdfParseCacheService {
     private PdfParseCacheRepository pdfParseCacheRepository;
 
     @Resource
-    private PdfplumberClient pdfplumberClient;
+    private DoclingClient doclingClient;
 
-    /** 按文件 md5 分段加锁，防止同一文件并发重复执行 pdfplumber。 */
+    /** 按 Source 内容 MD5 分段加锁，防止并发重复生成同一 Parse Revision。 */
     private final ConcurrentHashMap<String, Object> parseLocks = new ConcurrentHashMap<>();
 
     /** 计算上传文件的内容 MD5（compare 缓存 key 用） */
@@ -46,12 +46,12 @@ public class PdfParseCacheService {
     }
 
     /**
-     * pdfplumber 解析状态：ready / parsing / failed / missing
+     * Docling Parse Revision 状态：ready / parsing / failed / missing
      */
     public Map<String, Object> getStatus(String fileName) {
         Map<String, Object> result = new HashMap<>();
         result.put("fileName", fileName);
-        result.put("engine", "pdfplumber");
+        result.put("engine", "docling");
         try {
             String fileMd5 = getFileMd5(fileName);
             result.put("fileMd5", fileMd5);
@@ -64,9 +64,9 @@ public class PdfParseCacheService {
                 result.put("parseStatus", "missing");
                 return result;
             }
-            result.put("parseStatus", isPdfplumberReady(cached) ? "ready" : "missing");
+            result.put("parseStatus", isDoclingParseRevisionReady(cached) ? "ready" : "missing");
             if (cached.getStatus() != null && cached.getStatus() == STATUS_FAILED) {
-                result.put("errorMsg", "pdfplumber parse failed");
+                result.put("errorMsg", "Docling Parse Revision failed");
             }
             return result;
         } catch (Exception e) {
@@ -80,7 +80,7 @@ public class PdfParseCacheService {
     public String getMarkdown(String fileName) throws IOException {
         String fileMd5 = getFileMd5(fileName);
         PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-        if (!isPdfplumberReady(cached)) {
+        if (!isDoclingParseRevisionReady(cached)) {
             return null;
         }
         return cached.getMarkdownWithAnchors();
@@ -89,7 +89,7 @@ public class PdfParseCacheService {
     public PdfParsedContentDTO getOrParse(String fileName, String chipPartNumber) throws Exception {
         String fileMd5 = getFileMd5(fileName);
         PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-        if (isPdfplumberReady(cached)) {
+        if (isDoclingParseRevisionReady(cached)) {
             return toDto(cached);
         }
 
@@ -97,7 +97,7 @@ public class PdfParseCacheService {
         synchronized (lock) {
             try {
                 cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-                if (isPdfplumberReady(cached)) {
+                if (isDoclingParseRevisionReady(cached)) {
                     return toDto(cached);
                 }
 
@@ -106,7 +106,7 @@ public class PdfParseCacheService {
 
                 try {
                     Path localPdf = Path.of(resolvePath(fileName));
-                    PdfParsedContentDTO parsed = pdfplumberClient.parseByLocalFile(localPdf);
+                    PdfParsedContentDTO parsed = doclingClient.parseByLocalFile(localPdf);
                     String anchoredMarkdown = injectAnchors(parsed.getMarkdownWithAnchors(), parsed.getContentListJson());
                     parsed.setMarkdownWithAnchors(anchoredMarkdown);
 
@@ -175,12 +175,20 @@ public class PdfParseCacheService {
         return "missing";
     }
 
-    private static boolean isPdfplumberReady(PdfParseCacheDO cached) {
-        return cached != null
-                && cached.getStatus() != null
-                && cached.getStatus() == STATUS_READY
-                && StringUtils.isNotBlank(cached.getMarkdownWithAnchors())
-                && PdfplumberClient.CACHE_MARKER.equals(cached.getContentListJson());
+    static boolean isDoclingParseRevisionReady(PdfParseCacheDO cached) {
+        if (cached == null
+                || cached.getStatus() == null
+                || cached.getStatus() != STATUS_READY
+                || StringUtils.isBlank(cached.getMarkdownWithAnchors())
+                || StringUtils.isBlank(cached.getContentListJson())) {
+            return false;
+        }
+        try {
+            DoclingClient.validateParseRevision(cached.getContentListJson());
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private String resolvePath(String fileName) {

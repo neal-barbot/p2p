@@ -1,0 +1,33 @@
+package com.babata.chip.service;
+
+import com.babata.chip.common.dto.PdfParsedContentDTO;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+class ChipComparePipelineServiceTest {
+
+    @Test
+    void fallsBackToPdfBoxWhenDoclingParseRevisionFails() throws Exception {
+        PdfParseCacheService parseRevisionService = mock(PdfParseCacheService.class);
+        PdfTextCacheService pdfBoxTextService = mock(PdfTextCacheService.class);
+        when(parseRevisionService.getOrParse("broken.pdf", "NS800"))
+                .thenThrow(new IllegalStateException("invalid Docling output"));
+        when(pdfBoxTextService.getOrParse("broken.pdf"))
+                .thenReturn("plain PDFBox text");
+
+        ChipComparePipelineService pipeline = new ChipComparePipelineService();
+        ReflectionTestUtils.setField(pipeline, "pdfParseCacheService", parseRevisionService);
+        ReflectionTestUtils.setField(pipeline, "pdfTextCacheService", pdfBoxTextService);
+
+        PdfParsedContentDTO parsed = ReflectionTestUtils.invokeMethod(
+                pipeline, "parseOne", "broken.pdf", "NS800");
+
+        assertThat(parsed).isNotNull();
+        assertThat(parsed.getMarkdownWithAnchors()).isEqualTo("plain PDFBox text");
+        assertThat(parsed.getContentListJson()).isNull();
+    }
+}

@@ -53,7 +53,7 @@ import java.util.concurrent.Executor;
 
 /**
  * 芯片对比唯一入口（流式/非流式共用核心方法）：
- * 缓存命中克隆 → pdfplumber 文本解析（失败降级纯文本）→ pi（contextFiles + 尾部 TRACE-INDEX）
+ * 缓存命中克隆 → 为 Source 生成 Docling Parse Revision（失败降级无溯源文本）→ pi（contextFiles + 尾部 TRACE-INDEX）
  * → DeepSeek 官方 API 回退 → 同步落 record + trace 校验 → 扣费。
  */
 @Service
@@ -181,7 +181,7 @@ public class ChipComparePipelineService {
         long t1 = System.currentTimeMillis();
         log.info("analyze prep_ms={}", (t1 - t0));
 
-        // 解析层：优先 pdfplumber 文本解析，失败降级纯文本
+        // Parse Revision 层：优先 Docling，失败时降级为 PDFBox 无溯源文本
         List<PdfParsedContentDTO> parsedContents;
         try {
             parsedContents = parseAll(request);
@@ -427,7 +427,7 @@ public class ChipComparePipelineService {
     }
 
     /**
-     * 并行解析各文件：优先 pdfplumber 文本解析；失败降级 PdfTextCacheService 纯文本（无锚点，溯源校验自动跳过）。
+     * 并行为各 Source 生成 Parse Revision；失败降级 PdfTextCacheService 无溯源文本（溯源校验自动跳过）。
      * 串行时冷缓存下的耗时是「各文件解析时间之和」，并行后是「最慢的那份」——
      * 2 份 datasheet 的 compare 首次请求可直接省掉约一半等待。
      * 顺序必须与 fileList 一致：contextFiles / 溯源都按下标对应芯片。
@@ -468,8 +468,9 @@ public class ChipComparePipelineService {
     private PdfParsedContentDTO parseOne(String fileName, String chipPartNumber) throws Exception {
         try {
             return pdfParseCacheService.getOrParse(fileName, chipPartNumber);
-        } catch (Exception pdfplumberEx) {
-            log.warn("pdfplumber parse failed, fallback to plain text, file={}: {}", fileName, pdfplumberEx.getMessage());
+        } catch (Exception doclingEx) {
+            log.warn("Docling Parse Revision failed, fallback to PDFBox text, sourceName={}: {}",
+                    fileName, doclingEx.getMessage());
             String text = pdfTextCacheService.getOrParse(fileName);
             PdfParsedContentDTO dto = new PdfParsedContentDTO();
             dto.setMarkdownWithAnchors(text);

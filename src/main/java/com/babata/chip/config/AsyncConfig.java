@@ -34,9 +34,9 @@ public class AsyncConfig {
     }
 
     /**
-     * PDF 解析预热专用线程池（pdfplumber + PDFBox 纯文本）。
-     * pdfplumber 会为每份 PDF 建立布局对象，内存峰值随页数增长。生产服务器只有 2 核 / 1.8 GB，
-     * 因此限制为单并发，避免多份大 datasheet 同时解析导致 JVM 与 Python 进程争抢内存。
+     * Source 的 Parse Revision 预热专用线程池（Docling，失败时由 PDFBox 提供无溯源文本）。
+     * Docling 会为每个 Source 执行布局和表格模型，OCR 重试时内存峰值更高。生产服务器只有 2 核 / 1.8 GB，
+     * 因此限制为单并发，避免多个大 Source 同时解释导致 JVM 与 Python 进程争抢内存。
      */
     @Bean(name = "pdfWarmupExecutor", destroyMethod = "shutdown")
     public Executor pdfWarmupExecutor() {
