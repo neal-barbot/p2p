@@ -43,6 +43,7 @@ public class BlogWebMvcConfigurer implements WebMvcConfigurer {
                 .excludePathPatterns("/api/admin/authentication", "/api/article/retrieval", "/api/files/public", "/api/comment",
                         "/api/video", "/api/article/**", "/api/payment/alipay/notify", "/api/register/send-verification-code",
                         "/api/register/verify-code", "/api/register", "/chip/compare/landing",
+                        "/auth/pin2pin/handoff",
                         // Agent API 使用 Bearer API Key，不走人类 session 登录
                         "/api/v1/**");
 

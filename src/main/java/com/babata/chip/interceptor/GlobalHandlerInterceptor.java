@@ -64,8 +64,10 @@ public class GlobalHandlerInterceptor implements HandlerInterceptor {
         }
 
         // 登录信息
-        HttpSession session = request.getSession();
-        Integer userid = (Integer) session.getAttribute("userid");
+        HttpSession session = "/auth/pin2pin/handoff".equals(request.getRequestURI())
+                ? request.getSession(false)
+                : request.getSession();
+        Integer userid = session == null ? null : (Integer) session.getAttribute("userid");
 
         // 写入上下文
         UserContext context = new UserContext();
