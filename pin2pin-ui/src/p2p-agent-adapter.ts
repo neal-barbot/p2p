@@ -12,6 +12,11 @@ import type {
   StreamTraceEvent,
   WorkspaceSnapshot,
 } from "./contracts";
+import {
+  IncrementalReportMarkdown,
+  normalizeReportMarkdown,
+} from "./report-markdown";
+import { isPin2PinComparisonIntent } from "./request-intent";
 
 interface AdapterCallbacks {
   selectedSources: () => SourceReference[];
@@ -125,12 +130,18 @@ export class P2pAgentAdapter {
       }
       const prompt = latestUserText(context);
       const selectedSources = this.callbacks.selectedSources();
+      const effectiveMode =
+        mode === "question" &&
+        selectedSources.length >= 2 &&
+        isPin2PinComparisonIntent(prompt)
+          ? "comparison"
+          : mode;
       const endpoint =
-        mode === "comparison"
+        effectiveMode === "comparison"
           ? `/api/pin2pin/v2/workspaces/${encodeURIComponent(this.workspaceId)}/comparisons/stream`
           : `/api/pin2pin/v2/workspaces/${encodeURIComponent(this.workspaceId)}/questions/stream`;
       const body =
-        mode === "comparison"
+        effectiveMode === "comparison"
           ? {
               requestId: crypto.randomUUID(),
               prompt,
@@ -159,32 +170,49 @@ export class P2pAgentAdapter {
 
       stream.push({ type: "start", partial: output });
       stream.push({ type: "text_start", contentIndex: 0, partial: output });
-      let markdown = "";
+      let rawMarkdown = "";
+      const markdownStream = new IncrementalReportMarkdown();
       let completed = false;
       for await (const event of readJsonSse(response.body)) {
         if (event.type === "message" || event.type === "text_delta") {
           const delta = event.content ?? "";
           if (delta) {
-            markdown += delta;
-            output.content = [{ type: "text", text: markdown }];
-            stream.push({ type: "text_delta", contentIndex: 0, delta, partial: output });
+            rawMarkdown += delta;
+            const renderedDelta = markdownStream.push(delta);
+            if (renderedDelta) {
+              output.content = [{ type: "text", text: markdownStream.content }];
+              stream.push({
+                type: "text_delta",
+                contentIndex: 0,
+                delta: renderedDelta,
+                partial: output,
+              });
+            }
           }
         } else if (event.type === "replace" && event.content != null) {
           const replacement = event.content;
-          const delta = replacement.startsWith(markdown)
-            ? replacement.slice(markdown.length)
+          const delta = replacement.startsWith(rawMarkdown)
+            ? replacement.slice(rawMarkdown.length)
             : `\n\n${replacement}`;
-          markdown = replacement;
-          output.content = [{ type: "text", text: markdown }];
-          if (delta) {
-            stream.push({ type: "text_delta", contentIndex: 0, delta, partial: output });
+          rawMarkdown = replacement.startsWith(rawMarkdown)
+            ? replacement
+            : `${rawMarkdown}\n\n${replacement}`;
+          const renderedDelta = markdownStream.push(delta);
+          if (renderedDelta) {
+            output.content = [{ type: "text", text: markdownStream.content }];
+            stream.push({
+              type: "text_delta",
+              contentIndex: 0,
+              delta: renderedDelta,
+              partial: output,
+            });
           }
         } else if (event.type === "tool" && event.content) {
           this.callbacks.onTrace?.(safeJson(event.content));
         } else if (event.type === "citation" && event.content) {
           this.callbacks.onTrace?.({ phase: "citation", ...safeJson(event.content) });
         } else if (event.type === "report_model" && event.content) {
-          this.callbacks.onReport?.(parseJson(event.content), markdown);
+          this.callbacks.onReport?.(parseJson(event.content), rawMarkdown);
         } else if (event.type === "error") {
           throw new Error(event.content || "Agent 执行失败。");
         } else if (event.type === "done") {
@@ -195,6 +223,17 @@ export class P2pAgentAdapter {
         throw new Error("Agent 流在完成事件前中断，请重试。");
       }
 
+      const finalDelta = markdownStream.finish();
+      if (finalDelta) {
+        output.content = [{ type: "text", text: markdownStream.content }];
+        stream.push({
+          type: "text_delta",
+          contentIndex: 0,
+          delta: finalDelta,
+          partial: output,
+        });
+      }
+      const markdown = markdownStream.content;
       output.stopReason = "stop";
       output.content = [{ type: "text", text: markdown }];
       stream.push({ type: "text_end", contentIndex: 0, content: markdown, partial: output });
@@ -255,7 +294,7 @@ function toAgentMessage(message: WorkspaceSnapshot["messages"][number]): AgentMe
     return [
       {
         ...emptyAssistantMessage("openai-completions", "openai", "deepseek-v4-flash"),
-        content: [{ type: "text", text: message.content }],
+        content: [{ type: "text", text: normalizeReportMarkdown(message.content) }],
       },
     ];
   }

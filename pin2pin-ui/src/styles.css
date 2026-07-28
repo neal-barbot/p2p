@@ -310,13 +310,17 @@ agent-interface {
   background: #fffdf8;
 }
 
-.active-report pre {
+.active-report markdown-block {
+  display: block;
   max-height: 260px;
   overflow: auto;
   margin: 8px 0 0;
-  font-size: 0.7rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.active-report markdown-block table {
+  min-width: 100%;
 }
 
 .trace-panel {

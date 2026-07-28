@@ -2,6 +2,7 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { SourceStatus, StreamTraceEvent } from "./contracts";
 import { P2pAgentAdapter } from "./p2p-agent-adapter";
+import { extractReportMarkdown } from "./report-markdown";
 import { WorkspaceStore } from "./workspace-store";
 
 type Drawer = "sources" | "artifacts" | null;
@@ -19,16 +20,30 @@ export class Pin2PinWorkbench extends LitElement {
   @state() private drawer: Drawer = null;
   @state() private traceEvents: StreamTraceEvent[] = [];
   @state() private activeReport: unknown = null;
+  @state() private activeReportMarkdown = "";
   @state() private actionError = "";
 
   private readonly store = new WorkspaceStore();
   private readonly agentAdapter = new P2pAgentAdapter({
     selectedSources: () => this.store.selectedSourceReferences(),
     onTrace: (event) => {
-      this.traceEvents = [...this.traceEvents.slice(-7), event];
+      const eventKey = traceEventKey(event);
+      const existingIndex = eventKey
+        ? this.traceEvents.findIndex(
+            (existing) => traceEventKey(existing) === eventKey,
+          )
+        : -1;
+      if (existingIndex >= 0) {
+        this.traceEvents = this.traceEvents.map((existing, index) =>
+          index === existingIndex ? event : existing,
+        );
+      } else {
+        this.traceEvents = [...this.traceEvents.slice(-7), event];
+      }
     },
-    onReport: (report) => {
+    onReport: (report, streamedMarkdown) => {
       this.activeReport = report;
+      this.activeReportMarkdown = extractReportMarkdown(report, streamedMarkdown);
       this.requestUpdate();
     },
   });
@@ -55,6 +70,7 @@ export class Pin2PinWorkbench extends LitElement {
     this.unsubscribeStore = this.store.subscribe(() => {
       if (this.store.snapshot && this.workspaceId) {
         this.agentAdapter.setWorkspace(this.workspaceId, this.store.snapshot);
+        this.restoreActiveReport();
         this.scheduleParseRefresh();
       }
       this.requestUpdate();
@@ -267,7 +283,7 @@ export class Pin2PinWorkbench extends LitElement {
             ? html`
                 <section class="active-report" aria-label="最新 Pin2Pin 报告">
                   <strong>最新 Pin2Pin 报告</strong>
-                  <pre>${JSON.stringify(this.activeReport, null, 2)}</pre>
+                  <markdown-block .content=${this.activeReportMarkdown}></markdown-block>
                 </section>
               `
             : nothing
@@ -383,6 +399,7 @@ export class Pin2PinWorkbench extends LitElement {
     this.actionError = "";
     this.traceEvents = [];
     this.activeReport = null;
+    this.activeReportMarkdown = "";
     try {
       await this.agentAdapter.startComparison();
     } catch (error) {
@@ -403,6 +420,26 @@ export class Pin2PinWorkbench extends LitElement {
         this.parsePollTimer = undefined;
         void this.store.refresh(this.workspaceId);
       }, 2000);
+    }
+  }
+
+  private restoreActiveReport(): void {
+    const snapshot = this.store.snapshot;
+    if (
+      this.activeReportMarkdown ||
+      !snapshot?.workspace.activeReportArtifactId
+    ) {
+      return;
+    }
+    const latestAssistantMessage = [...snapshot.messages]
+      .reverse()
+      .find((message) => message.role === "assistant");
+    if (latestAssistantMessage) {
+      this.activeReport = { restored: true };
+      this.activeReportMarkdown = extractReportMarkdown(
+        null,
+        latestAssistantMessage.content,
+      );
     }
   }
 
@@ -452,6 +489,13 @@ function sourceIssueLabel(code: string): string {
     parse_failed: "PDF 解析失败，请确认文件可读取后重新解析。",
   };
   return labels[code] ?? `Source 处理异常（${code}）`;
+}
+
+function traceEventKey(event: StreamTraceEvent): string {
+  if (typeof event.toolCallId === "string") {
+    return event.toolCallId.replace(/-(?:start|end)$/, "");
+  }
+  return "";
 }
 
 declare global {

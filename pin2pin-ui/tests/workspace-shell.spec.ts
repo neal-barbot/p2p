@@ -31,7 +31,13 @@ const snapshot = {
       errorCode: null,
     },
   ],
-  messages: [],
+  messages: [
+    {
+      id: "msg_8",
+      role: "assistant",
+      content: "#历史 Pin2Pin 报告##1.结论\n历史报告正文。",
+    },
+  ],
   reportArtifacts: [
     {
       id: "rpt_9",
@@ -63,6 +69,8 @@ test("desktop exposes the three-region Pi Workspace and legacy fallback", async 
   await expect(page.getByRole("heading", { name: "Conversation" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Artifacts" })).toBeVisible();
   await expect(page.locator("agent-interface")).toBeVisible();
+  await expect(page.locator(".active-report markdown-block h1")).toHaveText("历史 Pin2Pin 报告");
+  await expect(page.locator(".active-report markdown-block h2")).toHaveText("1.结论");
   await expect(page.getByRole("link", { name: "返回旧版" })).toHaveAttribute("href", "/chip/compare");
   expect(pageErrors).toEqual([]);
 });
@@ -71,6 +79,13 @@ test("two selected sources run the Spring-backed Pin2Pin agent and show its repo
   await page.setViewportSize({ width: 1440, height: 900 });
   await stubWorkspace(page);
   let comparisonBody: unknown;
+  const malformedReport = [
+    "#芯片 Pin2Pin替代分析技术报告##1.产品定义|参数 | A | B |",
+    "|---|---|---|",
+    "|产品类型|控制器|隔离放大器|",
+    "##2.结论",
+    "两款芯片不可直接替代。",
+  ].join("\n");
   await page.route("**/api/pin2pin/v2/workspaces/ws_nssine/comparisons/stream", async (route) => {
     comparisonBody = route.request().postDataJSON() as unknown;
     await route.fulfill({
@@ -79,9 +94,12 @@ test("two selected sources run the Spring-backed Pin2Pin agent and show its repo
       body: [
         'data: {"type":"tool","content":"{\\"toolName\\":\\"parse_sources\\",\\"summary\\":\\"2 revisions locked\\"}"}',
         "",
-        'data: {"type":"text_delta","content":"已完成两款芯片的 Pin2Pin 对比。"}',
+        `data: ${JSON.stringify({ type: "text_delta", content: malformedReport })}`,
         "",
-        'data: {"type":"report_model","content":"{\\"summary\\":\\"Pin compatibility report\\",\\"risk\\":\\"medium\\"}"}',
+        `data: ${JSON.stringify({
+          type: "report_model",
+          content: JSON.stringify({ version: 1, markdown: malformedReport, blocks: [] }),
+        })}`,
         "",
         'data: {"type":"done","finished":true}',
         "",
@@ -97,6 +115,11 @@ test("two selected sources run the Spring-backed Pin2Pin agent and show its repo
 
   await expect(page.getByText("最新 Pin2Pin 报告")).toBeVisible();
   await expect(page.getByText("parse_sources")).toBeVisible();
+  const report = page.locator(".active-report markdown-block");
+  await expect(report.locator("h1")).toHaveText("芯片 Pin2Pin替代分析技术报告");
+  await expect(report.locator("h2")).toHaveText(["1.产品定义", "2.结论"]);
+  await expect(report.locator("table")).toContainText("隔离放大器");
+  await expect(report).not.toContainText("\\n");
   expect(comparisonBody).toMatchObject({
     sources: [
       { sourceId: "src_17", parseRevisionId: "docling:abc" },
@@ -128,6 +151,80 @@ test("general Agent question works before any Source is selected", async ({ page
     question: "什么是 Pin2Pin？",
     sources: [],
     modelName: "deepseek-v4-flash",
+  });
+});
+
+test("a typed Pin2Pin report request uses the full comparison pipeline", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await stubWorkspace(page);
+  let comparisonBody: unknown;
+  let questionCalls = 0;
+  await page.route("**/api/pin2pin/v2/workspaces/ws_nssine/questions/stream", async (route) => {
+    questionCalls += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: 'data: {"type":"error","content":"wrong pipeline"}\n\n',
+    });
+  });
+  await page.route("**/api/pin2pin/v2/workspaces/ws_nssine/comparisons/stream", async (route) => {
+    comparisonBody = route.request().postDataJSON() as unknown;
+    const report = "# 全文 Pin2Pin 报告\n\n已读取所选 Datasheet 全文。";
+    await route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: [
+        `data: ${JSON.stringify({
+          type: "tool",
+          content: JSON.stringify({
+            phase: "start",
+            toolName: "datasheet_prepare",
+            toolCallId: "datasheet_prepare-start",
+            summary: "准备上下文",
+          }),
+        })}`,
+        "",
+        `data: ${JSON.stringify({
+          type: "tool",
+          content: JSON.stringify({
+            phase: "end",
+            toolName: "datasheet_prepare",
+            toolCallId: "datasheet_prepare-end",
+            summary: "全文上下文已注入（2 个 datasheet），直接对比",
+          }),
+        })}`,
+        "",
+        `data: ${JSON.stringify({ type: "text_delta", content: report })}`,
+        "",
+        `data: ${JSON.stringify({
+          type: "report_model",
+          content: JSON.stringify({ version: 1, markdown: report, blocks: [] }),
+        })}`,
+        "",
+        'data: {"type":"done","finished":true}',
+        "",
+        "",
+      ].join("\n"),
+    });
+  });
+
+  await page.goto("./?workspaceId=ws_nssine");
+  await page.getByRole("checkbox", { name: "选择 NS800RT7P65.pdf" }).check();
+  await page.getByRole("checkbox", { name: "选择 Candidate.pdf" }).check();
+  const composer = page.locator("agent-interface textarea").first();
+  await composer.fill("请生成所选芯片的 Pin2Pin 对比报告。");
+  await composer.press("Enter");
+
+  await expect(page.locator(".active-report markdown-block h1")).toHaveText("全文 Pin2Pin 报告");
+  await expect(page.locator(".trace-panel p")).toHaveCount(1);
+  await expect(page.locator(".trace-panel p")).toContainText("全文上下文已注入");
+  expect(questionCalls).toBe(0);
+  expect(comparisonBody).toMatchObject({
+    prompt: "请生成所选芯片的 Pin2Pin 对比报告。",
+    sources: [
+      { sourceId: "src_17", parseRevisionId: "docling:abc" },
+      { sourceId: "src_18", parseRevisionId: "docling:def" },
+    ],
   });
 });
 
