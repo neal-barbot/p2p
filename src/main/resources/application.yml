@@ -118,13 +118,13 @@ deepseek:
   api-key: ${DEEPSEEK_API_KEY:}
   base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com/chat/completions}
 
-docling:
-  python: ${DOCLING_PYTHON:/home/chip/.venv-docling/bin/python}
-  script: ${DOCLING_SCRIPT:/home/chip/docling_to_markdown.py}
-  timeout-seconds: ${DOCLING_TIMEOUT_SECONDS:300}
+pymupdf4llm:
+  python: ${PYMUPDF4LLM_PYTHON:/home/chip/.venv-pymupdf4llm/bin/python}
+  script: ${PYMUPDF4LLM_SCRIPT:/home/chip/pymupdf4llm_to_markdown.py}
+  timeout-seconds: ${PYMUPDF4LLM_TIMEOUT_SECONDS:120}
   quality:
-    min-text-chars: ${DOCLING_MIN_TEXT_CHARS:80}
-    max-garble-ratio: ${DOCLING_MAX_GARBLE_RATIO:0.05}
+    min-text-chars: ${PYMUPDF4LLM_MIN_TEXT_CHARS:80}
+    max-garble-ratio: ${PYMUPDF4LLM_MAX_GARBLE_RATIO:0.05}
 
 agent:
   jwt:

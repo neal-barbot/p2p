@@ -153,13 +153,16 @@ public class Pin2PinSourceService {
 
     private void parseSource(Pin2PinSourceRecord source) {
         try {
-            pdfParseCacheService.getOrParse(source.getStorageKey(), source.getChipPartNumber());
+            var revision = pdfParseCacheService.getOrParse(
+                    source.getStorageKey(), source.getChipPartNumber());
             source.setStatus("ready");
-            source.setParseRevisionId("docling:" + source.getFileMd5());
+            source.setParseRevisionId(
+                    PdfParseRevisionValidator.engineOf(revision.getContentListJson())
+                            + ":" + source.getFileMd5());
             source.setEvidenceUsable(true);
             source.setWarningCode(null);
             source.setErrorCode(null);
-        } catch (Exception doclingError) {
+        } catch (Exception parserError) {
             try {
                 String text = pdfTextCacheService.getOrParse(source.getStorageKey());
                 if (StringUtils.isBlank(text)) {
@@ -168,7 +171,7 @@ public class Pin2PinSourceService {
                 source.setStatus("degraded");
                 source.setParseRevisionId("pdfbox:" + source.getFileMd5());
                 source.setEvidenceUsable(true);
-                source.setWarningCode("docling_failed_pdfbox_fallback");
+                source.setWarningCode("pymupdf4llm_failed_pdfbox_fallback");
                 source.setErrorCode(null);
             } catch (Exception fallbackError) {
                 source.setStatus("failed");

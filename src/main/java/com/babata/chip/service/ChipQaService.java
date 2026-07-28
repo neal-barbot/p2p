@@ -419,7 +419,7 @@ public class ChipQaService {
                 String revisionId = parseRevisionIds != null && i < parseRevisionIds.size()
                         ? parseRevisionIds.get(i) : null;
                 String text;
-                if (StringUtils.startsWith(revisionId, "docling:")) {
+                if (PdfParseRevisionValidator.isSupportedRevisionId(revisionId)) {
                     var revision = pdfParseCacheService.getReadyRevision(fileName);
                     if (revision == null) {
                         throw new IllegalStateException("selected_parse_revision_unavailable");

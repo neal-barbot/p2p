@@ -53,7 +53,7 @@ import java.util.concurrent.Executor;
 
 /**
  * 芯片对比唯一入口（流式/非流式共用核心方法）：
- * 缓存命中克隆 → 为 Source 生成 Docling Parse Revision（失败降级无溯源文本）→ pi（contextFiles + 尾部 TRACE-INDEX）
+ * 缓存命中克隆 → 为 Source 生成 PyMuPDF4LLM Parse Revision（失败降级无溯源文本）→ pi（contextFiles + 尾部 TRACE-INDEX）
  * → DeepSeek 官方 API 回退 → 同步落 record + trace 校验 → 扣费。
  */
 @Service
@@ -181,7 +181,7 @@ public class ChipComparePipelineService {
         long t1 = System.currentTimeMillis();
         log.info("analyze prep_ms={}", (t1 - t0));
 
-        // Parse Revision 层：优先 Docling，失败时降级为 PDFBox 无溯源文本
+        // Parse Revision 层：优先 PyMuPDF4LLM，失败时降级为 PDFBox 无溯源文本
         List<PdfParsedContentDTO> parsedContents;
         try {
             parsedContents = parseAll(request);
@@ -479,7 +479,7 @@ public class ChipComparePipelineService {
             String chipPartNumber,
             String parseRevisionId
     ) throws Exception {
-        if (StringUtils.startsWith(parseRevisionId, "docling:")) {
+        if (PdfParseRevisionValidator.isSupportedRevisionId(parseRevisionId)) {
             PdfParsedContentDTO revision = pdfParseCacheService.getReadyRevision(fileName);
             if (revision == null) {
                 throw new IllegalStateException("selected_parse_revision_unavailable");
@@ -491,9 +491,9 @@ public class ChipComparePipelineService {
         }
         try {
             return pdfParseCacheService.getOrParse(fileName, chipPartNumber);
-        } catch (Exception doclingEx) {
-            log.warn("Docling Parse Revision failed, fallback to PDFBox text, sourceName={}: {}",
-                    fileName, doclingEx.getMessage());
+        } catch (Exception parserError) {
+            log.warn("Structured Parse Revision failed, fallback to PDFBox text, sourceName={}: {}",
+                    fileName, parserError.getMessage());
             return pdfBoxRevision(fileName);
         }
     }

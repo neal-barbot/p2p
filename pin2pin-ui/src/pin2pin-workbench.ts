@@ -486,6 +486,8 @@ function sourceStatusLabel(status: SourceStatus): string {
 function sourceIssueLabel(code: string): string {
   const labels: Record<string, string> = {
     docling_failed_pdfbox_fallback: "Docling 解析失败，当前使用纯文本；引用定位可能不完整。",
+    pymupdf4llm_failed_pdfbox_fallback:
+      "PyMuPDF4LLM 未发现可用文字层，当前使用纯文本；引用定位可能不完整。",
     parse_failed: "PDF 解析失败，请确认文件可读取后重新解析。",
   };
   return labels[code] ?? `Source 处理异常（${code}）`;

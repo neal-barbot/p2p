@@ -5,8 +5,8 @@
 - 继续使用现有 Java Session 登录，不改变客户现有账号体系。
 - `/chip/compare-v2?workspaceId=<workspace.uuid>` 提供 Pi Agent WebUI。
 - 没有 Source 时可直接进行通用 Agent 问答。
-- 上传 PDF 后由服务端生成稳定 `sourceId`，异步创建 Docling Parse Revision。
-- Docling 不可用时允许 PDFBox 降级；界面明确显示 `degraded`。
+- 上传 PDF 后由服务端生成稳定 `sourceId`，异步创建 PyMuPDF4LLM Parse Revision。
+- PyMuPDF4LLM 不可用或 PDF 没有可用文字层时允许 PDFBox 降级；界面明确显示 `degraded`。
 - 只有当前用户、当前 Workspace、当前 Parse Revision 匹配的 Source 才能进入问答或 Pin2Pin 对比。
 - 选择至少两份可用 Source 后，可生成流式 Pin2Pin 报告并查看 Agent 执行轨迹。
 - 旧版 `/chip/compare` 保留为回退入口。
@@ -21,7 +21,7 @@
 4. 配置一对匹配的 `RSA_PUBLIC` 与 `RSA_PRIVATE`。前端登录页会使用 Java 服务注入的公钥，私钥只能保存在服务器密钥管理或环境变量中。
 5. 通过服务器环境变量配置模型密钥；不要将密钥写入仓库或浏览器。
 6. 安装 Node.js 22.19+，在仓库根目录执行 `npm ci`，并将 `CHIP_COMPARE_PI_COMMAND` 指向仓库内的 `node_modules/.bin/pi`。
-7. 为 Docling 建立独立 Python 3.10+ 环境，安装 `scripts/requirements-docling.txt`，执行 `docling-tools models download`，然后配置 `DOCLING_PYTHON` 和 `DOCLING_ARTIFACTS_PATH`。Pi 或 Docling 暂时不可用时，现有 DeepSeek/PDFBox 回退仍可工作。
+7. 为 PyMuPDF4LLM 建立独立 Python 3.10+ 环境并安装 `scripts/requirements-pymupdf4llm.txt`，然后配置 `PYMUPDF4LLM_PYTHON` 和 `PYMUPDF4LLM_SCRIPT`。当前部署明确关闭 OCR，不安装 Tesseract 或模型权重；没有文字层的扫描件会进入 PDFBox 降级或失败状态。
 8. 如需调整单 PDF 上限，设置 `PIN2PIN_SOURCE_MAX_BYTES`；默认 64 MiB。
 
 ## 构建
@@ -43,8 +43,8 @@ cd ..
 ```bash
 export DEEPSEEK_API_KEY="<server-secret>"
 export CHIP_COMPARE_PI_COMMAND="$PWD/node_modules/.bin/pi"
-export DOCLING_PYTHON="$HOME/.local/share/p2p/docling-venv/bin/python"
-export DOCLING_ARTIFACTS_PATH="$HOME/.local/share/p2p/docling-models"
+export PYMUPDF4LLM_PYTHON="$HOME/.local/share/p2p/pymupdf4llm-venv/bin/python"
+export PYMUPDF4LLM_SCRIPT="$PWD/scripts/pymupdf4llm_to_markdown.py"
 ./mvnw spring-boot:run
 ```
 
