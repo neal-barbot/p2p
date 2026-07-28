@@ -13,7 +13,9 @@
 
 ## 部署前置
 
-1. 在目标 MySQL 执行 `src/main/resources/sql/20260728_pin2pin_workspace_sources.sql`。
+1. 在目标 MySQL 依次执行：
+   - `src/main/resources/sql/20260728_pdf_cache_schema_compat.sql`
+   - `src/main/resources/sql/20260728_pin2pin_workspace_sources.sql`
 2. 配置现有数据库、文件目录和 Java 登录环境。
 3. 设置 `CHIP_COMPARE_V2_ENABLED=true`，否则新版入口会回退到 `/chip/compare`。
 4. 配置一对匹配的 `RSA_PUBLIC` 与 `RSA_PRIVATE`。前端登录页会使用 Java 服务注入的公钥，私钥只能保存在服务器密钥管理或环境变量中。
