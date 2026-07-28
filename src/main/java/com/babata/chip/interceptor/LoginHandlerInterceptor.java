@@ -8,12 +8,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.ModelAndView;
 
+import java.nio.charset.StandardCharsets;
 
 @Component
 public class LoginHandlerInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         if (!UserCache.getUserContext().getLoginFlag() || UserCache.getUserContext().getUserid() == null) {
+            if (request.getRequestURI().startsWith("/api/pin2pin/v2/")) {
+                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+                response.setContentType("application/json");
+                response.getWriter().write("""
+                        {"code":"authentication_required","message":"请先登录后再打开 Workspace。"}
+                        """.trim());
+                return false;
+            }
             response.sendRedirect("/login?redirect_url=" + request.getRequestURI());
             return false;
         }

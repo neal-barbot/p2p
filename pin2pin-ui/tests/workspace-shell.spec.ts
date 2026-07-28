@@ -58,16 +58,44 @@ test("mobile keeps conversation primary and drawers restore keyboard focus", asy
   await expect(page.getByRole("heading", { name: "Artifacts" })).toBeHidden();
 
   const sourceTrigger = page.getByRole("button", { name: "打开 Sources" });
+  const artifactTrigger = page.getByRole("button", { name: "打开 Artifacts" });
   await sourceTrigger.focus();
+  await page.keyboard.press("Tab");
+  await expect(artifactTrigger).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(sourceTrigger).toBeFocused();
   await sourceTrigger.press("Enter");
   await expect(page.getByRole("dialog", { name: "Sources" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "关闭 Sources" })).toBeFocused();
+  await expect(page.locator(".workspace-grid")).toHaveAttribute("inert", "");
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "关闭 Sources" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(sourceTrigger).toBeFocused();
 
-  const artifactTrigger = page.getByRole("button", { name: "打开 Artifacts" });
   await artifactTrigger.focus();
   await artifactTrigger.press("Enter");
   await expect(page.getByRole("dialog", { name: "Artifacts" })).toBeVisible();
   await expect(page.getByRole("button", { name: "关闭 Artifacts" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Pin compatibility" })).toBeFocused();
+});
+
+test("unauthorized Workspace loading exposes a working legacy fallback", async ({ page }) => {
+  await page.route("**/api/pin2pin/v2/workspaces/ws_private", async (route) => {
+    await route.fulfill({
+      status: 403,
+      contentType: "application/json",
+      body: JSON.stringify({
+        code: "workspace_forbidden",
+        message: "你没有访问此 Workspace 的权限。",
+      }),
+    });
+  });
+
+  await page.goto("./?workspaceId=ws_private");
+
+  await expect(page.getByRole("heading", { name: "无法打开新版工作台" })).toBeVisible();
+  await page.getByRole("link", { name: "返回旧版" }).click();
+  await expect(page).toHaveURL(/\/chip\/compare$/);
 });

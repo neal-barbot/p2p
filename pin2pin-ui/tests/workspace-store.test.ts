@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpSessionAdapter } from "../src/session-adapter";
 import { WorkspaceStore } from "../src/workspace-store";
 
 describe("WorkspaceStore", () => {
@@ -27,7 +28,7 @@ describe("WorkspaceStore", () => {
         { status: 200, headers: { "content-type": "application/json" } },
       );
     });
-    const store = new WorkspaceStore(request);
+    const store = new WorkspaceStore(new HttpSessionAdapter(request));
 
     await store.load("ws_nssine");
 
@@ -38,13 +39,15 @@ describe("WorkspaceStore", () => {
   });
 
   it("keeps an authorization error separate from Workspace content", async () => {
-    const store = new WorkspaceStore(async () =>
-      new Response(
-        JSON.stringify({
-          code: "workspace_forbidden",
-          message: "你没有访问此 Workspace 的权限。",
-        }),
-        { status: 403, headers: { "content-type": "application/json" } },
+    const store = new WorkspaceStore(
+      new HttpSessionAdapter(async () =>
+        new Response(
+          JSON.stringify({
+            code: "workspace_forbidden",
+            message: "你没有访问此 Workspace 的权限。",
+          }),
+          { status: 403, headers: { "content-type": "application/json" } },
+        ),
       ),
     );
 
@@ -53,5 +56,33 @@ describe("WorkspaceStore", () => {
     expect(store.status).toBe("error");
     expect(store.snapshot).toBeNull();
     expect(store.error?.code).toBe("workspace_forbidden");
+  });
+
+  it("rejects an invalid nested Source contract", async () => {
+    const store = new WorkspaceStore(
+      new HttpSessionAdapter(async () =>
+        new Response(
+          JSON.stringify({
+            contractVersion: "2026-07-27",
+            workspace: {
+              id: "ws_nssine",
+              title: "Study",
+              sourceIds: ["src_17"],
+              activeReportArtifactId: null,
+            },
+            sources: [{ id: "src_17", fileName: "datasheet.pdf", status: "secret" }],
+            messages: [],
+            reportArtifacts: [],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+
+    await store.load("ws_nssine");
+
+    expect(store.status).toBe("error");
+    expect(store.snapshot).toBeNull();
+    expect(store.error?.code).toBe("workspace_unavailable");
   });
 });

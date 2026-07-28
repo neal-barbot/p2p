@@ -1,9 +1,7 @@
-import { Agent } from "@mariozechner/pi-agent-core";
-import { getModel } from "@mariozechner/pi-ai";
-import { AgentInterface, ArtifactsPanel } from "@mariozechner/pi-web-ui";
 import { css, html, LitElement, nothing } from "lit";
-import { customElement, property, query, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import type { SourceStatus } from "./contracts";
+import { P2pAgentAdapter } from "./p2p-agent-adapter";
 import { WorkspaceStore } from "./workspace-store";
 
 type Drawer = "sources" | "artifacts" | null;
@@ -19,22 +17,18 @@ export class Pin2PinWorkbench extends LitElement {
 
   @property({ attribute: "workspace-id" }) workspaceId = "";
   @state() private drawer: Drawer = null;
-  @query('[data-drawer-trigger="sources"]') private sourceTrigger?: HTMLButtonElement;
-  @query('[data-drawer-trigger="artifacts"]') private artifactTrigger?: HTMLButtonElement;
 
   private readonly store = new WorkspaceStore();
-  private readonly agent = new Agent({
-    initialState: {
-      systemPrompt: "Pin2Pin Workspace conversation is connected by the server adapter.",
-      model: getModel("openai", "gpt-4o-mini"),
-      thinkingLevel: "off",
-      messages: [],
-      tools: [],
-    },
-  });
+  private readonly agentAdapter = new P2pAgentAdapter();
+  private drawerReturnFocus?: HTMLButtonElement;
   private readonly onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape" && this.drawer) {
       this.closeDrawer();
+    }
+  };
+  private readonly onDrawerKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Tab") {
+      this.trapDrawerFocus(event);
     }
   };
   private unsubscribeStore?: () => void;
@@ -62,13 +56,6 @@ export class Pin2PinWorkbench extends LitElement {
     if (changed.has("drawer")) {
       if (this.drawer) {
         this.querySelector<HTMLButtonElement>("[data-drawer-close]")?.focus();
-      } else {
-        const previousDrawer = changed.get("drawer");
-        if (previousDrawer === "sources") {
-          this.sourceTrigger?.focus();
-        } else if (previousDrawer === "artifacts") {
-          this.artifactTrigger?.focus();
-        }
       }
     }
   }
@@ -96,7 +83,7 @@ export class Pin2PinWorkbench extends LitElement {
     const snapshot = this.store.snapshot;
     return html`
       <div class="workbench">
-        <header class="workbench-header">
+        <header class="workbench-header" ?inert=${this.drawer !== null}>
           <div>
             <p class="eyebrow">Pin2Pin Research Workspace</p>
             <h1>${snapshot.workspace.title}</h1>
@@ -107,7 +94,8 @@ export class Pin2PinWorkbench extends LitElement {
               data-drawer-trigger="sources"
               aria-haspopup="dialog"
               aria-expanded=${this.drawer === "sources"}
-              @click=${() => this.openDrawer("sources")}
+              @click=${(event: MouseEvent) =>
+                this.openDrawer("sources", event.currentTarget as HTMLButtonElement)}
             >
               打开 Sources
             </button>
@@ -116,7 +104,8 @@ export class Pin2PinWorkbench extends LitElement {
               data-drawer-trigger="artifacts"
               aria-haspopup="dialog"
               aria-expanded=${this.drawer === "artifacts"}
-              @click=${() => this.openDrawer("artifacts")}
+              @click=${(event: MouseEvent) =>
+                this.openDrawer("artifacts", event.currentTarget as HTMLButtonElement)}
             >
               打开 Artifacts
             </button>
@@ -124,7 +113,7 @@ export class Pin2PinWorkbench extends LitElement {
           </div>
         </header>
 
-        <main class="workspace-grid">
+        <main class="workspace-grid" ?inert=${this.drawer !== null}>
           <aside class="region source-region" data-region="source">
             ${this.renderSources()}
           </aside>
@@ -174,20 +163,12 @@ export class Pin2PinWorkbench extends LitElement {
   }
 
   private renderConversation() {
-    const component = new AgentInterface();
-    component.session = this.agent;
-    component.enableAttachments = false;
-    component.enableModelSelector = false;
-    component.enableThinkingSelector = false;
-    component.setAttribute("aria-label", "Pi conversation");
-    return component;
+    return this.agentAdapter.createConversation();
   }
 
   private renderArtifacts() {
     const artifacts = this.store.snapshot?.reportArtifacts ?? [];
-    const panel = new ArtifactsPanel();
-    panel.agent = this.agent;
-    panel.setAttribute("aria-label", "Pi artifacts panel");
+    const panel = this.agentAdapter.createArtifactsPanel();
     return html`
       <div class="region-heading">
         <p class="eyebrow">Research output</p>
@@ -215,7 +196,13 @@ export class Pin2PinWorkbench extends LitElement {
     const title = drawer === "sources" ? "Sources" : "Artifacts";
     return html`
       <div class="drawer-backdrop" @click=${(event: MouseEvent) => this.onBackdropClick(event)}>
-        <section class="mobile-drawer" role="dialog" aria-modal="true" aria-label=${title}>
+        <section
+          class="mobile-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label=${title}
+          @keydown=${this.onDrawerKeyDown}
+        >
           <div class="drawer-header">
             <span>${title}</span>
             <button
@@ -247,32 +234,53 @@ export class Pin2PinWorkbench extends LitElement {
     `;
   }
 
-  private openDrawer(drawer: Exclude<Drawer, null>): void {
+  private openDrawer(
+    drawer: Exclude<Drawer, null>,
+    trigger: HTMLButtonElement,
+  ): void {
+    this.drawerReturnFocus = trigger;
     this.drawer = drawer;
-    void this.updateComplete.then(() => {
-      requestAnimationFrame(() => {
-        this.querySelector<HTMLButtonElement>("[data-drawer-close]")?.focus();
-      });
-    });
   }
 
   private closeDrawer = (): void => {
-    const previousDrawer = this.drawer;
+    const returnFocus = this.drawerReturnFocus;
     this.drawer = null;
     void this.updateComplete.then(() => {
-      requestAnimationFrame(() => {
-        if (previousDrawer === "sources") {
-          this.sourceTrigger?.focus();
-        } else {
-          this.artifactTrigger?.focus();
-        }
-      });
+      requestAnimationFrame(() => returnFocus?.focus());
     });
   };
 
   private onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closeDrawer();
+    }
+  }
+
+  private trapDrawerFocus(event: KeyboardEvent): void {
+    const drawer = this.querySelector<HTMLElement>(".mobile-drawer");
+    if (!drawer) {
+      return;
+    }
+    const focusable = Array.from(
+      drawer.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.getClientRects().length > 0 && !element.closest("[inert]"));
+    if (focusable.length === 0) {
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (!drawer.contains(active)) {
+      event.preventDefault();
+      first.focus();
     }
   }
 }

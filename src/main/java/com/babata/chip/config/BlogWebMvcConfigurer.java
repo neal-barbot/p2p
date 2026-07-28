@@ -43,8 +43,6 @@ public class BlogWebMvcConfigurer implements WebMvcConfigurer {
                 .excludePathPatterns("/api/admin/authentication", "/api/article/retrieval", "/api/files/public", "/api/comment",
                         "/api/video", "/api/article/**", "/api/payment/alipay/notify", "/api/register/send-verification-code",
                         "/api/register/verify-code", "/api/register", "/chip/compare/landing",
-                        // Pin2Pin v2 在控制器内返回 JSON 401/403，避免 API 请求被重定向为 HTML
-                        "/api/pin2pin/v2/**",
                         // Agent API 使用 Bearer API Key，不走人类 session 登录
                         "/api/v1/**");
 
