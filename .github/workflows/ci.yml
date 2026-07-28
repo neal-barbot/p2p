@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - codex/**
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Pin2Pin UI
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pin2pin-ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: pin2pin-ui/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm test -- --run
+      - run: npm run build
+
+  backend:
+    name: Spring and parser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - run: ./mvnw test
+      - run: python3 -m unittest discover -s scripts/tests -v
+      - name: Validate production Compose configuration
+        env:
+          MYSQL_ROOT_PASSWORD: ci-not-a-production-secret
+          DEEPSEEK_API_KEY: ci-not-a-production-key
+          AGENT_JWT_SECRET: ci-not-a-production-jwt-secret
+        run: docker compose -f docker-compose.yml -f docker-compose.production.yml config >/dev/null

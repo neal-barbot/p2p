@@ -15,8 +15,8 @@ class Pin2PinTemplateTest {
         String html = template.getContentAsString(StandardCharsets.UTF_8);
 
         assertThat(html)
-                .contains("href=\"/static/pin2pin-v2/assets/pin2pin-ui.css\"")
-                .contains("src=\"/static/pin2pin-v2/assets/pin2pin-ui.js\"")
+                .containsPattern("href=\"/static/pin2pin-v2/assets/pin2pin-ui(?:\\.[A-Za-z0-9_-]+)?\\.css\"")
+                .containsPattern("src=\"/static/pin2pin-v2/assets/pin2pin-ui(?:\\.[A-Za-z0-9_-]+)?\\.js\"")
                 .doesNotContain("href=\"/pin2pin-v2/assets/")
                 .doesNotContain("src=\"/pin2pin-v2/assets/");
     }

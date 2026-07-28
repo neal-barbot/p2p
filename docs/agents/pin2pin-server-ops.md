@@ -103,6 +103,8 @@ WHERE uuid = 'YOUR_WORKSPACE_UUID'
 
 ## 更新发布
 
+GitHub Actions 会在 Pull Request 和 `main` / `codex/**` 分支上运行 CI；`main` 或 `v*` tag 会发布镜像到 `ghcr.io/<owner>/p2p`。当前没有服务器 SSH/OIDC 凭证，因此镜像发布后仍由本清单的受控命令完成服务器升级，避免把服务器访问密钥放进仓库。
+
 ```bash
 cd /srv/pin2pin
 git fetch origin
