@@ -236,6 +236,11 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="/static/js/jsencrypt.min.js"></script>
-<script src="/static/js/chip/login.js?v=20260721"></script>
+<script th:inline="javascript">
+    window.BARBOT_CONFIG = {
+        rsaPublicKey: /*[[${rsaPublicKey}]]*/ ''
+    };
+</script>
+<script src="/static/js/chip/login.js?v=20260728"></script>
 </body>
 </html>

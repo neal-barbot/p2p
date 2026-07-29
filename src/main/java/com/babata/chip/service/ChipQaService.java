@@ -43,7 +43,7 @@ import java.util.*;
 public class ChipQaService {
     private static final Logger log = LoggerFactory.getLogger(ChipQaService.class);
 
-    @Value("${deepseek.base-url:https://api.deepseek.com/v1/chat/completions}")
+    @Value("${deepseek.base-url:https://api.deepseek.com/chat/completions}")
     private String deepSeekApiUrl;
 
     /** DeepSeek 回退路径密钥，走 DEEPSEEK_API_KEY 环境变量，不再硬编码 */
@@ -91,6 +91,9 @@ public class ChipQaService {
 
     @Resource
     private PdfTextCacheService pdfTextCacheService;
+
+    @Resource
+    private PdfParseCacheService pdfParseCacheService;
 
     @Resource
     private UserBalanceService userBalanceService;
@@ -158,7 +161,11 @@ public class ChipQaService {
 
         send(emitter, "session", String.valueOf(sessionId), false);
 
-        Map<String, String> chipTexts = loadChipTexts(request.getFileList(), request.getChipPartNumberList());
+        Map<String, String> chipTexts = loadChipTexts(
+                request.getFileList(),
+                request.getChipPartNumberList(),
+                request.getParseRevisionIdList()
+        );
         String contextBlock = buildContextBlock(chipTexts);
         messageRepository.addMessage(sessionId, Long.valueOf(userId), "user", request.getQuestion(),
                 request.getModelName(), StatusEnum.VALID.getCode());
@@ -394,7 +401,11 @@ public class ChipQaService {
      * 加载各芯片 datasheet 文本（含截断与解析失败标记），key 为「芯片i：型号」。
      * 同一份数据既用于拼接 prompt 上下文，也作为 pi 的上下文文件传给扩展工具。
      */
-    private Map<String, String> loadChipTexts(List<String> fileList, List<String> chipPartNumbers) {
+    private Map<String, String> loadChipTexts(
+            List<String> fileList,
+            List<String> chipPartNumbers,
+            List<String> parseRevisionIds
+    ) {
         Map<String, String> chipTexts = new LinkedHashMap<>();
         if (CollectionUtils.isEmpty(fileList)) {
             return chipTexts;
@@ -405,7 +416,18 @@ public class ChipQaService {
                     ? chipPartNumbers.get(i) : fileName;
             String key = "芯片" + (i + 1) + "：" + chip;
             try {
-                String text = pdfTextCacheService.getOrParse(fileName);
+                String revisionId = parseRevisionIds != null && i < parseRevisionIds.size()
+                        ? parseRevisionIds.get(i) : null;
+                String text;
+                if (PdfParseRevisionValidator.isSupportedRevisionId(revisionId)) {
+                    var revision = pdfParseCacheService.getReadyRevision(fileName);
+                    if (revision == null) {
+                        throw new IllegalStateException("selected_parse_revision_unavailable");
+                    }
+                    text = revision.getMarkdownWithAnchors();
+                } else {
+                    text = pdfTextCacheService.getOrParse(fileName);
+                }
                 if (text.length() > MAX_TEXT_PER_CHIP) {
                     text = text.substring(0, MAX_TEXT_PER_CHIP) + "...";
                 }

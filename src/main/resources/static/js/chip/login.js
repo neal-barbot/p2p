@@ -1,4 +1,8 @@
 $(document).ready(function () {
+    function getRsaPublicKey() {
+        return window.BARBOT_CONFIG && window.BARBOT_CONFIG.rsaPublicKey;
+    }
+
     // 移动端菜单切换
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const mobileMenu = document.getElementById('mobileMenu');
@@ -75,7 +79,11 @@ $(document).ready(function () {
             localStorage.removeItem('rememberUsername');
         }
 
-        const publicKey = "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAJfxev3T3AP8ClI38wYNWT37I+ut5sbeWD879nE9ceq88Hk4DO6YFj+L20F1afuhxaaX/oaYcYhgxHRXvMDOz3kCAwEAAQ==";
+        const publicKey = getRsaPublicKey();
+        if (!publicKey) {
+            showMessage('登录服务尚未配置，请联系管理员。', 'error');
+            return;
+        }
         const encrypt = new JSEncrypt();
         encrypt.setPublicKey(publicKey);
         username = encrypt.encrypt(username);
@@ -311,7 +319,7 @@ $(document).ready(function () {
         showRegisterMessage('正在发送验证码...', 'loading');
 
         // 加密邮箱
-        const publicKey = "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAJfxev3T3AP8ClI38wYNWT37I+ut5sbeWD879nE9ceq88Hk4DO6YFj+L20F1afuhxaaX/oaYcYhgxHRXvMDOz3kCAwEAAQ==";
+        const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
         encrypt.setPublicKey(publicKey);
         const encryptedEmail = encrypt.encrypt(email);
@@ -364,7 +372,7 @@ $(document).ready(function () {
         showRegisterMessage('正在验证...', 'loading');
 
         // 加密邮箱
-        const publicKey = "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAJfxev3T3AP8ClI38wYNWT37I+ut5sbeWD879nE9ceq88Hk4DO6YFj+L20F1afuhxaaX/oaYcYhgxHRXvMDOz3kCAwEAAQ==";
+        const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
         encrypt.setPublicKey(publicKey);
         const encryptedEmail = encrypt.encrypt(verifiedEmail);
@@ -433,7 +441,7 @@ $(document).ready(function () {
         showRegisterMessage('正在注册...', 'loading');
 
         // 加密数据
-        const publicKey = "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAJfxev3T3AP8ClI38wYNWT37I+ut5sbeWD879nE9ceq88Hk4DO6YFj+L20F1afuhxaaX/oaYcYhgxHRXvMDOz3kCAwEAAQ==";
+        const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
         encrypt.setPublicKey(publicKey);
 

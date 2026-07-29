@@ -1,0 +1,25 @@
+{
+  "name": "pin2pin-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/copy-katex-fonts.mjs && node scripts/sync-thymeleaf-entry.mjs",
+    "check": "tsc --noEmit",
+    "dev": "vite --host 127.0.0.1",
+    "test": "vitest run",
+    "test:browser": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "@mariozechner/pi-agent-core": "0.58.3",
+    "@mariozechner/pi-ai": "0.58.3",
+    "@mariozechner/pi-web-ui": "0.58.3",
+    "lit": "3.3.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "4.0.18"
+  }
+}

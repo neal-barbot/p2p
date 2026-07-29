@@ -5,6 +5,7 @@ import java.util.List;
 public class ChipAnalyzeRequest {
     private List<String> chipPartNumberList;
     private List<String> fileList;
+    private List<String> parseRevisionIdList;
     private String modelName;
     private Boolean stream;
     private Float temperature;
@@ -75,6 +76,14 @@ public class ChipAnalyzeRequest {
 
     public void setFileList(List<String> fileList) {
         this.fileList = fileList;
+    }
+
+    public List<String> getParseRevisionIdList() {
+        return parseRevisionIdList;
+    }
+
+    public void setParseRevisionIdList(List<String> parseRevisionIdList) {
+        this.parseRevisionIdList = parseRevisionIdList;
     }
 
     public String getLanguage() {

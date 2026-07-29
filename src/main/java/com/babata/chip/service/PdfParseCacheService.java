@@ -35,7 +35,7 @@ public class PdfParseCacheService {
     private PdfParseCacheRepository pdfParseCacheRepository;
 
     @Resource
-    private DoclingClient doclingClient;
+    private PyMuPdf4LlmClient pyMuPdf4LlmClient;
 
     /** 按 Source 内容 MD5 分段加锁，防止并发重复生成同一 Parse Revision。 */
     private final ConcurrentHashMap<String, Object> parseLocks = new ConcurrentHashMap<>();
@@ -46,12 +46,12 @@ public class PdfParseCacheService {
     }
 
     /**
-     * Docling Parse Revision 状态：ready / parsing / failed / missing
+     * PyMuPDF4LLM Parse Revision 状态：ready / parsing / failed / missing
      */
     public Map<String, Object> getStatus(String fileName) {
         Map<String, Object> result = new HashMap<>();
         result.put("fileName", fileName);
-        result.put("engine", "docling");
+        result.put("engine", PdfParseRevisionValidator.CURRENT_ENGINE);
         try {
             String fileMd5 = getFileMd5(fileName);
             result.put("fileMd5", fileMd5);
@@ -64,9 +64,13 @@ public class PdfParseCacheService {
                 result.put("parseStatus", "missing");
                 return result;
             }
-            result.put("parseStatus", isDoclingParseRevisionReady(cached) ? "ready" : "missing");
+            if (isParseRevisionReady(cached)) {
+                result.put("engine",
+                        PdfParseRevisionValidator.engineOf(cached.getContentListJson()));
+            }
+            result.put("parseStatus", isParseRevisionReady(cached) ? "ready" : "missing");
             if (cached.getStatus() != null && cached.getStatus() == STATUS_FAILED) {
-                result.put("errorMsg", "Docling Parse Revision failed");
+                result.put("errorMsg", "PyMuPDF4LLM Parse Revision failed");
             }
             return result;
         } catch (Exception e) {
@@ -80,16 +84,26 @@ public class PdfParseCacheService {
     public String getMarkdown(String fileName) throws IOException {
         String fileMd5 = getFileMd5(fileName);
         PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-        if (!isDoclingParseRevisionReady(cached)) {
+        if (!isParseRevisionReady(cached)) {
             return null;
         }
         return cached.getMarkdownWithAnchors();
     }
 
+    /** 读取已锁定的结构化 Parse Revision；不会触发重新解析。 */
+    public PdfParsedContentDTO getReadyRevision(String fileName) throws IOException {
+        String fileMd5 = getFileMd5(fileName);
+        PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
+        if (!isParseRevisionReady(cached)) {
+            return null;
+        }
+        return toDto(cached);
+    }
+
     public PdfParsedContentDTO getOrParse(String fileName, String chipPartNumber) throws Exception {
         String fileMd5 = getFileMd5(fileName);
         PdfParseCacheDO cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-        if (isDoclingParseRevisionReady(cached)) {
+        if (isParseRevisionReady(cached)) {
             return toDto(cached);
         }
 
@@ -97,7 +111,7 @@ public class PdfParseCacheService {
         synchronized (lock) {
             try {
                 cached = pdfParseCacheRepository.getByFileMd5(fileMd5);
-                if (isDoclingParseRevisionReady(cached)) {
+                if (isParseRevisionReady(cached)) {
                     return toDto(cached);
                 }
 
@@ -106,7 +120,7 @@ public class PdfParseCacheService {
 
                 try {
                     Path localPdf = Path.of(resolvePath(fileName));
-                    PdfParsedContentDTO parsed = doclingClient.parseByLocalFile(localPdf);
+                    PdfParsedContentDTO parsed = pyMuPdf4LlmClient.parseByLocalFile(localPdf);
                     String anchoredMarkdown = injectAnchors(parsed.getMarkdownWithAnchors(), parsed.getContentListJson());
                     parsed.setMarkdownWithAnchors(anchoredMarkdown);
 
@@ -175,7 +189,7 @@ public class PdfParseCacheService {
         return "missing";
     }
 
-    static boolean isDoclingParseRevisionReady(PdfParseCacheDO cached) {
+    static boolean isParseRevisionReady(PdfParseCacheDO cached) {
         if (cached == null
                 || cached.getStatus() == null
                 || cached.getStatus() != STATUS_READY
@@ -184,7 +198,8 @@ public class PdfParseCacheService {
             return false;
         }
         try {
-            DoclingClient.validateParseRevision(cached.getContentListJson());
+            PdfParseRevisionValidator.validate(
+                    cached.getContentListJson(), PdfParseRevisionValidator.SUPPORTED_ENGINES);
             return true;
         } catch (Exception ignored) {
             return false;
