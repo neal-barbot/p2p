@@ -32,6 +32,7 @@ export class Pin2PinWorkbench extends LitElement {
   private readonly store = new WorkspaceStore();
   private readonly agentAdapter = new P2pAgentAdapter({
     selectedSources: () => this.store.selectedSourceReferences(),
+    allSources: () => this.store.allUsableSourceReferences(),
     onTrace: (event) => {
       const eventKey = traceEventKey(event);
       const existingIndex = eventKey
@@ -280,7 +281,7 @@ export class Pin2PinWorkbench extends LitElement {
         }
         ${
           sources.length === 0
-            ? html`<p class="empty-copy">上传两份芯片 PDF，即可做 Pin2Pin 对比。无资料时仍可直接问 Agent。</p>`
+            ? html`<p class="empty-copy">上传芯片 PDF 即可问答；选择两份后还可生成 Pin2Pin 对比报告。</p>`
             : sources.map(
                 (source) => html`
                   <article class="source-tile">

@@ -15,6 +15,7 @@ export class WorkspaceStore {
   uploadingSource = false;
   deletingSourceId: string | null = null;
   readonly selectedSourceIds = new Set<string>();
+  private readonly knownUsableIds = new Set<string>();
 
   private readonly listeners = new Set<StoreListener>();
 
@@ -146,12 +147,28 @@ export class WorkspaceStore {
       }));
   }
 
+  allUsableSourceReferences() {
+    return (this.snapshot?.sources ?? [])
+      .filter((source) => source.evidenceUsable && source.parseRevisionId)
+      .map((source) => ({
+        sourceId: source.id,
+        parseRevisionId: source.parseRevisionId as string,
+      }));
+  }
+
   private reconcileSelectedSources(): void {
     const legalIds = new Set(
       (this.snapshot?.sources ?? [])
         .filter((source) => source.evidenceUsable)
         .map((source) => source.id),
     );
+    // 首次变为可用的 source 自动勾选
+    for (const id of legalIds) {
+      if (!this.knownUsableIds.has(id)) {
+        this.selectedSourceIds.add(id);
+        this.knownUsableIds.add(id);
+      }
+    }
     for (const sourceId of this.selectedSourceIds) {
       if (!legalIds.has(sourceId)) {
         this.selectedSourceIds.delete(sourceId);

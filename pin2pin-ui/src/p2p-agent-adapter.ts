@@ -22,6 +22,7 @@ import { createRequestId } from "./request-id";
 
 interface AdapterCallbacks {
   selectedSources: () => SourceReference[];
+  allSources: () => SourceReference[];
   onTrace?: (event: StreamTraceEvent) => void;
   onReport?: (report: unknown, markdown: string) => void;
 }
@@ -138,6 +139,13 @@ export class P2pAgentAdapter {
         isPin2PinComparisonIntent(prompt)
           ? "comparison"
           : mode;
+      // Q&A 模式下，若用户未手动勾选，自动使用全部可用 source 作为上下文
+      const sourcesForRequest =
+        effectiveMode === "comparison"
+          ? selectedSources
+          : selectedSources.length > 0
+            ? selectedSources
+            : this.callbacks.allSources();
       const endpoint =
         effectiveMode === "comparison"
           ? `/api/pin2pin/v2/workspaces/${encodeURIComponent(this.workspaceId)}/comparisons/stream`
@@ -147,14 +155,14 @@ export class P2pAgentAdapter {
           ? {
               requestId: createRequestId(),
               prompt,
-              sources: selectedSources,
+              sources: sourcesForRequest,
               language: "zh",
               modelName: "deepseek-v4-flash",
             }
           : {
               requestId: createRequestId(),
               question: prompt,
-              sources: selectedSources,
+              sources: sourcesForRequest,
               language: "zh",
               modelName: "deepseek-v4-flash",
             };
