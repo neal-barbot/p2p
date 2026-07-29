@@ -111,12 +111,19 @@ credential is available.
 
 - [ ] **Step 3: Push the reviewed local baseline**
 
-Use a one-command target-account token without changing the globally active
-GitHub account:
+Temporarily select the target account and always restore the previously active
+account, including when the push fails:
 
 ```bash
-TARGET_GH_TOKEN="$(gh auth token --user neal-barbot)"
-GH_TOKEN="$TARGET_GH_TOKEN" git push origin main
+previous_gh_user="$(gh api user --jq .login)"
+restore_gh_user() {
+  gh auth switch --user "$previous_gh_user" >/dev/null
+}
+trap restore_gh_user EXIT
+gh auth switch --user neal-barbot >/dev/null
+git push origin main
+restore_gh_user
+trap - EXIT
 ```
 
 Expected: `origin/main` advances to the local `main` commit without a forced
@@ -302,8 +309,15 @@ when they are the deterministic output of the approved source.
 Run:
 
 ```bash
-TARGET_GH_TOKEN="$(gh auth token --user neal-barbot)"
-GH_TOKEN="$TARGET_GH_TOKEN" git push origin codex/issue-2-pi-workspace-shell
+previous_gh_user="$(gh api user --jq .login)"
+restore_gh_user() {
+  gh auth switch --user "$previous_gh_user" >/dev/null
+}
+trap restore_gh_user EXIT
+gh auth switch --user neal-barbot >/dev/null
+git push origin codex/issue-2-pi-workspace-shell
+restore_gh_user
+trap - EXIT
 ```
 
 Expected: the remote head advances without a forced update.
@@ -465,8 +479,15 @@ Expected: the tag points to the verified merge commit.
 Run:
 
 ```bash
-TARGET_GH_TOKEN="$(gh auth token --user neal-barbot)"
-GH_TOKEN="$TARGET_GH_TOKEN" git push origin pin2pin-v0.1.0-rc.1
+previous_gh_user="$(gh api user --jq .login)"
+restore_gh_user() {
+  gh auth switch --user "$previous_gh_user" >/dev/null
+}
+trap restore_gh_user EXIT
+gh auth switch --user neal-barbot >/dev/null
+git push origin pin2pin-v0.1.0-rc.1
+restore_gh_user
+trap - EXIT
 git ls-remote --tags origin refs/tags/pin2pin-v0.1.0-rc.1
 ```
 
