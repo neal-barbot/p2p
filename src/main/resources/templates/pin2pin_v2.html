@@ -5,13 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>Pin2Pin Research Workspace</title>
-    <link rel="stylesheet" href="/static/pin2pin-v2/assets/pin2pin-ui.9Ks8lhDU.css">
+    <link rel="stylesheet" href="/static/pin2pin-v2/assets/pin2pin-ui.DlraklpY.css?v=20260729">
 </head>
-<body th:attr="data-workspace-id=${workspaceId}">
+<body
+    th:attr="data-workspace-id=${workspaceId},data-username=${username},data-nickname=${nickname}"
+>
+<script>
+(function () {
+  var c = globalThis.crypto || (globalThis.crypto = {});
+  if (typeof c.randomUUID === "function") return;
+  c.randomUUID = function () {
+    var bytes = new Uint8Array(16);
+    if (typeof c.getRandomValues === "function") {
+      c.getRandomValues(bytes);
+    } else {
+      for (var i = 0; i < 16; i++) bytes[i] = (Math.random() * 256) | 0;
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = Array.prototype.map.call(bytes, function (b) {
+      return b.toString(16).padStart(2, "0");
+    }).join("");
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+  };
+})();
+</script>
 <pin2pin-workbench></pin2pin-workbench>
 <noscript>
     <p>新版 Pin2Pin Workspace 需要启用 JavaScript。<a href="/chip/compare">返回旧版</a></p>
 </noscript>
-<script type="module" src="/static/pin2pin-v2/assets/pin2pin-ui.DnbSEUGL.js"></script>
+<script type="module" src="/static/pin2pin-v2/assets/pin2pin-ui.SWsjM7B1.js?v=20260729"></script>
 </body>
 </html>

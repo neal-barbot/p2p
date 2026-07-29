@@ -7,11 +7,19 @@ import com.babata.chip.interceptor.LoginHandlerInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 // @EnableWebMvc 万恶之源！
 @Configuration
 public class BlogWebMvcConfigurer implements WebMvcConfigurer {
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Vite build uses absolute /pin2pin-v2/assets/*; map it onto classpath static files.
+        registry.addResourceHandler("/pin2pin-v2/**")
+                .addResourceLocations("classpath:/static/pin2pin-v2/");
+    }
+
     @Bean
     GlobalHandlerInterceptor getGlobalInterceptor() {
         return new GlobalHandlerInterceptor();

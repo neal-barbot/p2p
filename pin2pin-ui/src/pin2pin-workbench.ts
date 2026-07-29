@@ -1,11 +1,13 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
+import { logoutAndRedirect } from "./auth-redirect";
 import type { SourceStatus, StreamTraceEvent } from "./contracts";
 import { P2pAgentAdapter } from "./p2p-agent-adapter";
 import { extractReportMarkdown } from "./report-markdown";
 import { WorkspaceStore } from "./workspace-store";
 
 type Drawer = "sources" | "artifacts" | null;
+const HARVEY_SETTINGS_URL = "https://harveycode.com/settings";
 
 @customElement("pin2pin-workbench")
 export class Pin2PinWorkbench extends LitElement {
@@ -17,11 +19,15 @@ export class Pin2PinWorkbench extends LitElement {
   `;
 
   @property({ attribute: "workspace-id" }) workspaceId = "";
+  @property({ attribute: "username" }) username = "";
+  @property({ attribute: "nickname" }) nickname = "";
   @state() private drawer: Drawer = null;
   @state() private traceEvents: StreamTraceEvent[] = [];
   @state() private activeReport: unknown = null;
   @state() private activeReportMarkdown = "";
   @state() private actionError = "";
+  @state() private artifactViewerOpen = false;
+  @state() private userMenuOpen = false;
 
   private readonly store = new WorkspaceStore();
   private readonly agentAdapter = new P2pAgentAdapter({
@@ -50,8 +56,28 @@ export class Pin2PinWorkbench extends LitElement {
   private parsePollTimer?: number;
   private drawerReturnFocus?: HTMLButtonElement;
   private readonly onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape" && this.drawer) {
+    if (event.key !== "Escape") {
+      return;
+    }
+    if (this.artifactViewerOpen) {
+      this.closeArtifactViewer();
+      return;
+    }
+    if (this.userMenuOpen) {
+      this.userMenuOpen = false;
+      return;
+    }
+    if (this.drawer) {
       this.closeDrawer();
+    }
+  };
+  private readonly onDocumentClick = (event: MouseEvent) => {
+    if (!this.userMenuOpen) {
+      return;
+    }
+    const target = event.target as Node | null;
+    if (target && !this.querySelector(".user-menu")?.contains(target)) {
+      this.userMenuOpen = false;
     }
   };
   private readonly onDrawerKeyDown = (event: KeyboardEvent) => {
@@ -76,6 +102,7 @@ export class Pin2PinWorkbench extends LitElement {
       this.requestUpdate();
     });
     window.addEventListener("keydown", this.onKeyDown);
+    document.addEventListener("click", this.onDocumentClick);
   }
 
   disconnectedCallback(): void {
@@ -84,6 +111,7 @@ export class Pin2PinWorkbench extends LitElement {
       window.clearTimeout(this.parsePollTimer);
     }
     window.removeEventListener("keydown", this.onKeyDown);
+    document.removeEventListener("click", this.onDocumentClick);
     super.disconnectedCallback();
   }
 
@@ -95,6 +123,9 @@ export class Pin2PinWorkbench extends LitElement {
       if (this.drawer) {
         this.querySelector<HTMLButtonElement>("[data-drawer-close]")?.focus();
       }
+    }
+    if (changed.has("artifactViewerOpen") && this.artifactViewerOpen) {
+      this.querySelector<HTMLButtonElement>("[data-artifact-viewer-close]")?.focus();
     }
   }
 
@@ -119,9 +150,10 @@ export class Pin2PinWorkbench extends LitElement {
     }
 
     const snapshot = this.store.snapshot;
+    const overlayOpen = this.drawer !== null || this.artifactViewerOpen;
     return html`
       <div class="workbench">
-        <header class="workbench-header" ?inert=${this.drawer !== null}>
+        <header class="workbench-header" ?inert=${overlayOpen}>
           <div>
             <p class="eyebrow">Pin2Pin Research Workspace</p>
             <h1>${displayWorkspaceTitle(snapshot.workspace.title)}</h1>
@@ -147,11 +179,11 @@ export class Pin2PinWorkbench extends LitElement {
             >
               打开 Artifacts
             </button>
-            <a class="legacy-link" href="/chip/compare">返回旧版</a>
+            ${this.renderUserMenu()}
           </div>
         </header>
 
-        <main class="workspace-grid" ?inert=${this.drawer !== null}>
+        <main class="workspace-grid" ?inert=${overlayOpen}>
           <aside class="region source-region" data-region="source">
             ${this.renderSources()}
           </aside>
@@ -179,6 +211,45 @@ export class Pin2PinWorkbench extends LitElement {
         </main>
 
         ${this.drawer ? this.renderDrawer(this.drawer) : nothing}
+        ${this.artifactViewerOpen ? this.renderArtifactViewer() : nothing}
+      </div>
+    `;
+  }
+
+  private renderUserMenu() {
+    const label = this.nickname.trim() || this.username.trim() || "账户";
+    return html`
+      <div class="user-menu">
+        <button
+          class="user-menu-trigger"
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded=${this.userMenuOpen}
+          @click=${(event: MouseEvent) => {
+            event.stopPropagation();
+            this.userMenuOpen = !this.userMenuOpen;
+          }}
+        >
+          ${label}
+        </button>
+        ${
+          this.userMenuOpen
+            ? html`
+                <div class="user-menu-panel" role="menu">
+                  <button
+                    role="menuitem"
+                    type="button"
+                    @click=${() => {
+                      this.userMenuOpen = false;
+                      void logoutAndRedirect();
+                    }}
+                  >
+                    退出
+                  </button>
+                </div>
+              `
+            : nothing
+        }
       </div>
     `;
   }
@@ -195,7 +266,7 @@ export class Pin2PinWorkbench extends LitElement {
             <input
               type="file"
               accept="application/pdf,.pdf"
-              ?disabled=${this.store.uploadingSource}
+              ?disabled=${this.store.uploadingSource || Boolean(this.store.deletingSourceId)}
               @change=${this.onSourceFile}
             />
           </label>
@@ -218,7 +289,7 @@ export class Pin2PinWorkbench extends LitElement {
                       type="checkbox"
                       aria-label=${`选择 ${source.fileName}`}
                       .checked=${this.store.selectedSourceIds.has(source.id)}
-                      ?disabled=${!source.evidenceUsable}
+                      ?disabled=${!source.evidenceUsable || Boolean(this.store.deletingSourceId)}
                       @change=${() => this.store.toggleSource(source.id)}
                     />
                     <div>
@@ -239,19 +310,30 @@ export class Pin2PinWorkbench extends LitElement {
                       <span class="status-dot status-${source.status}" aria-hidden="true"></span>
                       <span class="status-label">${sourceStatusLabel(source.status)}</span>
                     </div>
-                    ${
-                      source.status === "failed" || source.status === "degraded"
-                        ? html`
-                            <button
-                              class="source-retry"
-                              type="button"
-                              @click=${() => this.store.retrySource(this.workspaceId, source.id)}
-                            >
-                              重新解析
-                            </button>
-                          `
-                        : nothing
-                    }
+                    <div class="source-actions">
+                      ${
+                        source.status === "failed" || source.status === "degraded"
+                          ? html`
+                              <button
+                                class="source-retry"
+                                type="button"
+                                ?disabled=${Boolean(this.store.deletingSourceId)}
+                                @click=${() => this.store.retrySource(this.workspaceId, source.id)}
+                              >
+                                重新解析
+                              </button>
+                            `
+                          : nothing
+                      }
+                      <button
+                        class="source-delete"
+                        type="button"
+                        ?disabled=${this.store.deletingSourceId === source.id}
+                        @click=${() => this.onDeleteSource(source.id, source.fileName)}
+                      >
+                        ${this.store.deletingSourceId === source.id ? "删除中…" : "删除"}
+                      </button>
+                    </div>
                   </article>
                 `,
               )
@@ -272,28 +354,73 @@ export class Pin2PinWorkbench extends LitElement {
   private renderArtifacts() {
     const artifacts = this.store.snapshot?.reportArtifacts ?? [];
     const panel = this.agentAdapter.createArtifactsPanel();
+    const hasReport = Boolean(this.activeReportMarkdown);
     return html`
       <div class="region-heading">
         <p class="eyebrow">Research output</p>
-        <h2>Artifacts</h2>
+        <div class="source-heading-row">
+          <h2>Artifacts</h2>
+          <div class="artifact-heading-actions">
+            <button
+              class="ghost-button"
+              type="button"
+              ?disabled=${!hasReport}
+              @click=${this.openArtifactViewer}
+            >
+              放大
+            </button>
+            <button
+              class="ghost-button"
+              type="button"
+              ?disabled=${!hasReport}
+              @click=${this.downloadActiveReport}
+            >
+              下载
+            </button>
+          </div>
+        </div>
       </div>
       <div class="region-body artifact-list">
         ${
           this.activeReport
             ? html`
                 <section class="active-report" aria-label="最新 Pin2Pin 报告">
-                  <strong>最新 Pin2Pin 报告</strong>
+                  <div class="active-report-header">
+                    <strong>最新 Pin2Pin 报告</strong>
+                    <div class="artifact-heading-actions">
+                      <button
+                        class="ghost-button"
+                        type="button"
+                        ?disabled=${!hasReport}
+                        @click=${this.openArtifactViewer}
+                      >
+                        放大
+                      </button>
+                      <button
+                        class="ghost-button"
+                        type="button"
+                        ?disabled=${!hasReport}
+                        @click=${this.downloadActiveReport}
+                      >
+                        下载
+                      </button>
+                    </div>
+                  </div>
                   <markdown-block .content=${this.activeReportMarkdown}></markdown-block>
                 </section>
               `
             : nothing
         }
         ${
-          artifacts.length === 0
+          artifacts.length === 0 && !this.activeReport
             ? html`<p class="empty-copy">生成的 Report Artifact 将显示在这里。</p>`
             : artifacts.map(
                 (artifact) => html`
-                  <button class="artifact-item" type="button">
+                  <button
+                    class="artifact-item"
+                    type="button"
+                    @click=${() => this.onArtifactSelect(artifact.id, artifact.title)}
+                  >
                     <span>${artifact.title}</span>
                     <small>${artifact.status}</small>
                   </button>
@@ -319,6 +446,56 @@ export class Pin2PinWorkbench extends LitElement {
           : nothing
       }
       <div class="pi-artifact-mount">${panel}</div>
+    `;
+  }
+
+  private renderArtifactViewer() {
+    return html`
+      <div
+        class="artifact-viewer-backdrop"
+        @click=${(event: MouseEvent) => {
+          if (event.target === event.currentTarget) {
+            this.closeArtifactViewer();
+          }
+        }}
+      >
+        <section
+          class="artifact-viewer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pin2Pin 报告预览"
+        >
+          <div class="artifact-viewer-header">
+            <strong>Pin2Pin 报告</strong>
+            <div class="artifact-heading-actions">
+              <button
+                class="ghost-button"
+                type="button"
+                ?disabled=${!this.activeReportMarkdown}
+                @click=${this.downloadActiveReport}
+              >
+                下载 Markdown
+              </button>
+              <button
+                type="button"
+                class="ghost-button"
+                data-artifact-viewer-close
+                aria-label="关闭报告预览"
+                @click=${this.closeArtifactViewer}
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+          <div class="artifact-viewer-body">
+            ${
+              this.activeReportMarkdown
+                ? html`<markdown-block .content=${this.activeReportMarkdown}></markdown-block>`
+                : html`<p class="empty-copy">暂无可预览的报告内容。</p>`
+            }
+          </div>
+        </section>
+      </div>
     `;
   }
 
@@ -380,6 +557,17 @@ export class Pin2PinWorkbench extends LitElement {
     });
   };
 
+  private openArtifactViewer = (): void => {
+    if (!this.activeReportMarkdown) {
+      return;
+    }
+    this.artifactViewerOpen = true;
+  };
+
+  private closeArtifactViewer = (): void => {
+    this.artifactViewerOpen = false;
+  };
+
   private onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closeDrawer();
@@ -393,6 +581,57 @@ export class Pin2PinWorkbench extends LitElement {
     if (file) {
       void this.store.uploadSource(this.workspaceId, file);
     }
+  };
+
+  private onDeleteSource(sourceId: string, fileName: string): void {
+    if (!window.confirm(`确定删除「${fileName}」吗？此操作不可撤销。`)) {
+      return;
+    }
+    void this.store.deleteSource(this.workspaceId, sourceId);
+  }
+
+  private onArtifactSelect(artifactId: string, title: string): void {
+    const snapshot = this.store.snapshot;
+    if (!snapshot) {
+      return;
+    }
+    // Snapshot artifacts currently carry title/status only; open the latest
+    // restored/streamed report body when available.
+    if (this.activeReportMarkdown) {
+      this.openArtifactViewer();
+      return;
+    }
+    const relatedMessage = [...snapshot.messages]
+      .reverse()
+      .find((message) => message.role === "assistant" && message.content.includes(title));
+    const fallback = [...snapshot.messages]
+      .reverse()
+      .find((message) => message.role === "assistant");
+    const content = relatedMessage?.content ?? fallback?.content;
+    if (!content) {
+      return;
+    }
+    this.activeReport = { id: artifactId, title };
+    this.activeReportMarkdown = extractReportMarkdown(null, content);
+    this.openArtifactViewer();
+  }
+
+  private downloadActiveReport = (): void => {
+    if (!this.activeReportMarkdown.trim()) {
+      return;
+    }
+    const title = displayWorkspaceTitle(this.store.snapshot?.workspace.title ?? "report");
+    const stamp = new Date().toISOString().slice(0, 10);
+    const safeTitle = title.replace(/[^\w\u4e00-\u9fff-]+/g, "-").replace(/-+/g, "-") || "report";
+    const blob = new Blob([this.activeReportMarkdown], {
+      type: "text/markdown;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `pin2pin-report-${safeTitle}-${stamp}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   private readonly startComparison = async (): Promise<void> => {
@@ -425,22 +664,24 @@ export class Pin2PinWorkbench extends LitElement {
 
   private restoreActiveReport(): void {
     const snapshot = this.store.snapshot;
-    if (
-      this.activeReportMarkdown ||
-      !snapshot?.workspace.activeReportArtifactId
-    ) {
+    if (this.activeReportMarkdown || !snapshot) {
       return;
     }
     const latestAssistantMessage = [...snapshot.messages]
       .reverse()
       .find((message) => message.role === "assistant");
-    if (latestAssistantMessage) {
-      this.activeReport = { restored: true };
-      this.activeReportMarkdown = extractReportMarkdown(
-        null,
-        latestAssistantMessage.content,
-      );
+    if (!latestAssistantMessage) {
+      return;
     }
+    const markdown = extractReportMarkdown(null, latestAssistantMessage.content);
+    if (!markdown.trim()) {
+      return;
+    }
+    this.activeReport = {
+      id: snapshot.workspace.activeReportArtifactId ?? "restored",
+      restored: true,
+    };
+    this.activeReportMarkdown = markdown;
   }
 
   private trapDrawerFocus(event: KeyboardEvent): void {

@@ -117,6 +117,17 @@ public class Pin2PinSourceService {
         return toSnapshot(source);
     }
 
+    public void delete(String workspaceId, Integer userId, String sourceId) {
+        workspaceService.requireAuthorizedSession(workspaceId, userId);
+        Pin2PinSourceRecord source = requireAuthorizedSource(workspaceId, userId, sourceId);
+        if (!sourceRepository.deleteAuthorized(sourceId, workspaceId, userId)) {
+            throw new SourceForbiddenException();
+        }
+        if (StringUtils.isNotBlank(source.getStorageKey())) {
+            deleteQuietly(resolveStoragePath(source.getStorageKey()));
+        }
+    }
+
     public List<ResolvedSource> resolveUsableSources(
             String workspaceId,
             Integer userId,

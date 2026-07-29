@@ -1,0 +1,19 @@
+# Temporary overlay: try enabling pi via host Node 22 + npm package mounts.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.pi-eval.yml up -d app
+services:
+  app:
+    environment:
+      CHIP_COMPARE_PI_ENABLED: "true"
+      CHIP_COMPARE_PI_COMMAND: /usr/local/bin/pi
+      CHIP_COMPARE_PI_WORKDIR: /app
+      CHIP_COMPARE_PI_EXTENSION_PATH: /app/.pi/extensions/chip-compare.ts
+      CHIP_COMPARE_PI_QA_EXTENSION_PATH: /app/.pi/extensions/chip-qa.ts
+      CHIP_COMPARE_PI_TOOLS_EXTENSION_PATH: /app/.pi/extensions/chip-datasheet-tools.ts
+      CHIP_COMPARE_V2_ENABLED: ${CHIP_COMPARE_V2_ENABLED:-true}
+      RSA_PUBLIC: ${RSA_PUBLIC:-}
+      RSA_PRIVATE: ${RSA_PRIVATE:-}
+    volumes:
+      - /root/.nvm/versions/node/v22.22.2:/opt/node:ro
+      - /root/workspace/p2p:/opt/pi-pkg:ro
+      - ./scripts/pi-docker-wrapper.sh:/usr/local/bin/pi:ro

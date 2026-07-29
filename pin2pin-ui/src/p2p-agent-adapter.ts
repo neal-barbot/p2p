@@ -7,6 +7,7 @@ import {
 } from "@mariozechner/pi-ai";
 import { AgentInterface, ArtifactsPanel } from "@mariozechner/pi-web-ui";
 import { getAppStorage } from "@mariozechner/pi-web-ui";
+import { redirectToLoginIfUnauthorized } from "./auth-redirect";
 import type {
   SourceReference,
   StreamTraceEvent,
@@ -17,6 +18,7 @@ import {
   normalizeReportMarkdown,
 } from "./report-markdown";
 import { isPin2PinComparisonIntent } from "./request-intent";
+import { createRequestId } from "./request-id";
 
 interface AdapterCallbacks {
   selectedSources: () => SourceReference[];
@@ -143,14 +145,14 @@ export class P2pAgentAdapter {
       const body =
         effectiveMode === "comparison"
           ? {
-              requestId: crypto.randomUUID(),
+              requestId: createRequestId(),
               prompt,
               sources: selectedSources,
               language: "zh",
               modelName: "deepseek-v4-flash",
             }
           : {
-              requestId: crypto.randomUUID(),
+              requestId: createRequestId(),
               question: prompt,
               sources: selectedSources,
               language: "zh",
@@ -164,6 +166,9 @@ export class P2pAgentAdapter {
         body: JSON.stringify(body),
         signal,
       });
+      if (redirectToLoginIfUnauthorized(response)) {
+        throw new Error("请先登录后再发送请求。");
+      }
       if (!response.ok || !response.body) {
         throw new Error((await response.text()) || `Agent 请求失败（${response.status}）。`);
       }

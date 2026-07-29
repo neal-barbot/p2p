@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { marked } from "marked";
 import {
   extractReportMarkdown,
   IncrementalReportMarkdown,
+  normalizeEmphasisMarkers,
   normalizeReportMarkdown,
 } from "../src/report-markdown";
 
@@ -70,5 +72,52 @@ describe("report markdown", () => {
     expect(rendered).toBe(normalizeReportMarkdown(chunks.join("")));
     expect(rendered).toContain("# 芯片 Pin2Pin替代分析技术报告\n\n## 1.产品定义");
     expect(rendered).toContain("\n\n|参数 | A | B |\n|---|---|---|");
+  });
+
+  it("moves CJK punctuation outside bold so marked can parse it", () => {
+    const fixed = normalizeEmphasisMarkers(
+      "**LTC1042和 AD7606完全不可进行 Pin2Pin替代。**基于功能定义。",
+    );
+    expect(fixed).toBe(
+      "**LTC1042和 AD7606完全不可进行 Pin2Pin替代**。基于功能定义。",
+    );
+    const html = marked.parse(fixed, { async: false }) as string;
+    expect(html).toContain("<strong>");
+    expect(html.replace(/<[^>]+>/g, "")).not.toContain("**");
+  });
+
+  it("does not treat a previous closer as an opener when moving punctuation", () => {
+    const input =
+      "**结论：** LTC1042与 AD7606属于**完全不同类别的器件**。LTC1042是一个简单的窗口比较器，AD7606是一个多通道高精度数据采集系统。二者在功能层次上完全不同，**无法实现 Pin2Pin替代**。";
+    const fixed = normalizeEmphasisMarkers(input);
+    expect(fixed).toContain("完全不同，**无法实现 Pin2Pin替代**。");
+    expect(fixed).not.toContain("完全不同**，无法实现");
+    expect(fixed).toContain("**完全不同类别的器件**");
+  });
+
+  it("does not merge adjacent bold spans across table cells or newlines", () => {
+    const input = [
+      "**结论**：LTC1042是一个**窗口比较器**，两者属于**完全不同的产品类别**，不具备替代前提。",
+      "|封装类型 |8-Lead PDIP |64-Lead LQFP | **critical** |",
+      "| **AD7606** |基础型号，16位 |",
+      "| **总谐波失真 (THD)** | −107 dB典型 |",
+    ].join("\n");
+
+    const fixed = normalizeEmphasisMarkers(input);
+    expect(fixed).toContain("| **critical** |");
+    expect(fixed).toContain("| **AD7606** |");
+    expect(fixed).toContain("| **总谐波失真 (THD)** |");
+    expect(fixed).toContain("**结论**");
+    expect(fixed).toContain("**窗口比较器**");
+    const oddParity = fixed
+      .split("\n")
+      .filter((line) => ((line.match(/\*\*/g) ?? []).length % 2 !== 0));
+    expect(oddParity).toEqual([]);
+  });
+
+  it("keeps adjacent bold spans separated by words", () => {
+    expect(
+      normalizeEmphasisMarkers("请看 **第一点** 和 **第二点** 即可。"),
+    ).toBe("请看 **第一点** 和 **第二点** 即可。");
   });
 });

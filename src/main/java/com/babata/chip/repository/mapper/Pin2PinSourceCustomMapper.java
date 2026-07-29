@@ -1,6 +1,7 @@
 package com.babata.chip.repository.mapper;
 
 import com.babata.chip.repository.model.Pin2PinSourceRecord;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -64,4 +65,14 @@ public interface Pin2PinSourceCustomMapper {
             WHERE id = #{id}
             """)
     int updateParseState(Pin2PinSourceRecord source);
+
+    @Delete("""
+            DELETE FROM pin2pin_source
+            WHERE id = #{sourceId} AND workspace_id = #{workspaceId} AND user_id = #{userId}
+            """)
+    int deleteAuthorized(
+            @Param("sourceId") String sourceId,
+            @Param("workspaceId") String workspaceId,
+            @Param("userId") Long userId
+    );
 }

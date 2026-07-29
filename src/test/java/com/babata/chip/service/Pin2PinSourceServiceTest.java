@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -83,6 +84,26 @@ class Pin2PinSourceServiceTest {
 
         org.assertj.core.api.Assertions.assertThat(snapshot.parseRevisionId())
                 .isEqualTo("docling:legacy123");
+    }
+
+    @Test
+    void deleteRemovesAuthorizedSourceRowAndRequiresWorkspaceAccess() {
+        Pin2PinSourceRecord source = readySource("src_delete", "docling:abc");
+        when(repository.getAuthorized("src_delete", "ws_1", 7)).thenReturn(source);
+        when(repository.deleteAuthorized("src_delete", "ws_1", 7)).thenReturn(true);
+
+        service.delete("ws_1", 7, "src_delete");
+
+        verify(workspaceService).requireAuthorizedSession("ws_1", 7);
+        verify(repository).deleteAuthorized(eq("src_delete"), eq("ws_1"), eq(7));
+    }
+
+    @Test
+    void deleteRejectsSourceOutsideTheAuthorizedWorkspace() {
+        when(repository.getAuthorized("src_private", "ws_1", 7)).thenReturn(null);
+
+        assertThatThrownBy(() -> service.delete("ws_1", 7, "src_private"))
+                .isInstanceOf(Pin2PinSourceService.SourceForbiddenException.class);
     }
 
     private PdfParseCacheService serviceParseCache() {

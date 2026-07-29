@@ -3,6 +3,18 @@ $(document).ready(function () {
         return window.BARBOT_CONFIG && window.BARBOT_CONFIG.rsaPublicKey;
     }
 
+    function toRsaPublicPem(publicKey) {
+        if (!publicKey) {
+            return '';
+        }
+        if (publicKey.includes('BEGIN PUBLIC KEY')) {
+            return publicKey;
+        }
+        return '-----BEGIN PUBLIC KEY-----\n'
+            + publicKey.match(/.{1,64}/g).join('\n')
+            + '\n-----END PUBLIC KEY-----';
+    }
+
     // 移动端菜单切换
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const mobileMenu = document.getElementById('mobileMenu');
@@ -85,9 +97,17 @@ $(document).ready(function () {
             return;
         }
         const encrypt = new JSEncrypt();
-        encrypt.setPublicKey(publicKey);
+        // RSA_PUBLIC may be raw base64 SPKI (no PEM headers); JSEncrypt prefers PEM.
+        const pem = publicKey.includes('BEGIN PUBLIC KEY')
+            ? publicKey
+            : ('-----BEGIN PUBLIC KEY-----\n' + publicKey.match(/.{1,64}/g).join('\n') + '\n-----END PUBLIC KEY-----');
+        encrypt.setPublicKey(pem);
         username = encrypt.encrypt(username);
         password = encrypt.encrypt(password);
+        if (!username || !password) {
+            showMessage('登录加密失败，请强制刷新页面后重试（Ctrl+Shift+R）。', 'error');
+            return;
+        }
 
         // 显示加载状态
         showMessage('正在登录...', 'loading');
@@ -109,7 +129,8 @@ $(document).ready(function () {
                 if (data.status === 0) {
                     showMessage('登录成功! 正在跳转...', 'success');
                     const param = new URLSearchParams(window.location.search);
-                    window.location.href = param.get("redirect_url");
+                    const redirect = param.get("redirect_url") || "/chip/compare-v2";
+                    window.location.href = redirect;
                 } else {
                     // 登录失败
                     showMessage(data.message, 'error');
@@ -321,7 +342,7 @@ $(document).ready(function () {
         // 加密邮箱
         const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
-        encrypt.setPublicKey(publicKey);
+        encrypt.setPublicKey(toRsaPublicPem(publicKey));
         const encryptedEmail = encrypt.encrypt(email);
 
         // 发送请求
@@ -374,7 +395,7 @@ $(document).ready(function () {
         // 加密邮箱
         const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
-        encrypt.setPublicKey(publicKey);
+        encrypt.setPublicKey(toRsaPublicPem(publicKey));
         const encryptedEmail = encrypt.encrypt(verifiedEmail);
 
         // 发送请求
@@ -443,7 +464,7 @@ $(document).ready(function () {
         // 加密数据
         const publicKey = getRsaPublicKey();
         const encrypt = new JSEncrypt();
-        encrypt.setPublicKey(publicKey);
+        encrypt.setPublicKey(toRsaPublicPem(publicKey));
 
         const encryptedEmail = encrypt.encrypt(verifiedEmail);
         const encryptedPassword = encrypt.encrypt(password);

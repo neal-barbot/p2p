@@ -11,7 +11,10 @@ import com.babata.chip.service.Pin2PinAgentFacadeService;
 import com.babata.chip.service.Pin2PinSourceService;
 import com.babata.chip.service.Pin2PinWorkspaceService;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,7 +50,7 @@ public class Pin2PinWorkspaceRestController {
     }
 
     @GetMapping("/workspaces/{workspaceId}")
-    public Pin2PinWorkspaceSnapshot loadWorkspace(@PathVariable String workspaceId) {
+    public Pin2PinWorkspaceSnapshot loadWorkspace(@PathVariable("workspaceId") String workspaceId) {
         return workspaceService.loadAuthorizedSnapshot(workspaceId, requireUserContext().getUserid());
     }
 
@@ -56,7 +59,7 @@ public class Pin2PinWorkspaceRestController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public Pin2PinWorkspaceSnapshot.Source uploadSource(
-            @PathVariable String workspaceId,
+            @PathVariable("workspaceId") String workspaceId,
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "chipPartNumber", required = false) String chipPartNumber
     ) throws IOException {
@@ -65,10 +68,19 @@ public class Pin2PinWorkspaceRestController {
 
     @PostMapping("/workspaces/{workspaceId}/sources/{sourceId}/retry")
     public Pin2PinWorkspaceSnapshot.Source retrySource(
-            @PathVariable String workspaceId,
-            @PathVariable String sourceId
+            @PathVariable("workspaceId") String workspaceId,
+            @PathVariable("sourceId") String sourceId
     ) {
         return sourceService.retry(workspaceId, requireUserContext().getUserid(), sourceId);
+    }
+
+    @DeleteMapping("/workspaces/{workspaceId}/sources/{sourceId}")
+    public ResponseEntity<Void> deleteSource(
+            @PathVariable("workspaceId") String workspaceId,
+            @PathVariable("sourceId") String sourceId
+    ) {
+        sourceService.delete(workspaceId, requireUserContext().getUserid(), sourceId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     @PostMapping(
@@ -76,7 +88,7 @@ public class Pin2PinWorkspaceRestController {
             produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
     public SseEmitter streamQuestion(
-            @PathVariable String workspaceId,
+            @PathVariable("workspaceId") String workspaceId,
             @RequestBody Pin2PinQuestionRequest body
     ) {
         UserContext userContext = requireUserContext();
@@ -93,7 +105,7 @@ public class Pin2PinWorkspaceRestController {
             produces = MediaType.TEXT_EVENT_STREAM_VALUE
     )
     public SseEmitter streamComparison(
-            @PathVariable String workspaceId,
+            @PathVariable("workspaceId") String workspaceId,
             @RequestBody Pin2PinCompareRequest body
     ) {
         UserContext userContext = requireUserContext();

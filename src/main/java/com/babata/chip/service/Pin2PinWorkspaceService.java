@@ -8,13 +8,16 @@ import com.babata.chip.repository.entity.MessageDO;
 import com.babata.chip.repository.model.Pin2PinSourceRecord;
 import com.babata.chip.repository.entity.SessionDO;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Service
 public class Pin2PinWorkspaceService {
     public static final String CONTRACT_VERSION = "2026-07-28";
+    public static final String DEFAULT_WORKSPACE_TITLE = "Pin2Pin comparison study";
 
     private final SessionRepository sessionRepository;
     private final MessageRepository messageRepository;
@@ -28,6 +31,26 @@ public class Pin2PinWorkspaceService {
         this.sessionRepository = sessionRepository;
         this.messageRepository = messageRepository;
         this.sourceRepository = sourceRepository;
+    }
+
+    /**
+     * Open the user's latest Workspace, or create one when none exists.
+     * Used by {@code /chip/compare-v2} when {@code workspaceId} is omitted.
+     */
+    public String openDefaultWorkspace(Integer userId) {
+        if (userId == null) {
+            throw new WorkspaceForbiddenException();
+        }
+        List<SessionDO> sessions = sessionRepository.getSessions(Long.valueOf(userId));
+        for (int i = sessions.size() - 1; i >= 0; i--) {
+            SessionDO session = sessions.get(i);
+            if (session != null && StringUtils.hasText(session.getUuid())) {
+                return session.getUuid();
+            }
+        }
+        String workspaceId = UUID.randomUUID().toString();
+        sessionRepository.createSession(Long.valueOf(userId), DEFAULT_WORKSPACE_TITLE, workspaceId);
+        return workspaceId;
     }
 
     public Pin2PinWorkspaceSnapshot loadAuthorizedSnapshot(String workspaceId, Integer userId) {

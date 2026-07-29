@@ -29,10 +29,11 @@ export function normalizeReportMarkdown(markdown: string): string {
       .replace(/\\r/g, "\n");
   }
 
-  // Pi/LLM output occasionally joins a numbered section heading to the
-  // previous heading, e.g. "# 报告##1. 定义".
+  // Pi/LLM output occasionally joins a section heading to the previous line
+  // without a newline, e.g. "# 报告##1. 定义" or "对比### LTC1042引脚".
+  // Match any inline ## not at start of a line, followed by a non-# non-space char.
   normalized = normalized.replace(
-    /([^\n])(?=#{2,6}(?:\d|[\u3400-\u9fff]))/gu,
+    /([^\n])(?=#{2,6}[^\s#])/gu,
     "$1\n\n",
   );
   normalized = normalized.replace(/(^|\n)(#{1,6})(?=\S)/g, "$1$2 ");
@@ -53,7 +54,80 @@ export function normalizeReportMarkdown(markdown: string): string {
       repaired.push(line);
     }
   }
-  return repaired.join("\n");
+  return normalizeEmphasisMarkers(repaired.join("\n"));
+}
+
+/**
+ * CommonMark treats CJK punctuation as Unicode punctuation. When a closing
+ * `**` is preceded by e.g. `。` and followed by a letter (`**结论。**因此`),
+ * the closer is not right-flanking and bold renders as literal asterisks.
+ *
+ * Move trailing punctuation outside paired emphasis only. Do not use an
+ * unbound opener regex — that can treat a previous closer as an opener and
+ * turn `不同，**无法替代**` into `不同**，无法替代**`.
+ */
+const EMPHASIS_TRAILING_PUNCT = "。！？；：，、.…!?;:,";
+const TRAILING_PUNCT_IN_EMPHASIS = new RegExp(
+  `^([\\s\\S]*?)([${EMPHASIS_TRAILING_PUNCT}]+)$`,
+);
+
+export function normalizeEmphasisMarkers(markdown: string): string {
+  return mapOutsideInlineCode(markdown, (segment) => {
+    let normalized = segment.replace(/\\([*_])/g, "$1");
+    for (let pass = 0; pass < 8; pass += 1) {
+      const next = moveTrailingPunctuationOutsidePairedEmphasis(normalized);
+      if (next === normalized) {
+        break;
+      }
+      normalized = next;
+    }
+    return normalized;
+  });
+}
+
+function moveTrailingPunctuationOutsidePairedEmphasis(text: string): string {
+  const replacePaired = (pattern: RegExp, wrap: (inner: string) => string) =>
+    text.replace(pattern, (match, content: string, offset: number, full: string) => {
+      const trailing = content.match(TRAILING_PUNCT_IN_EMPHASIS);
+      if (!trailing) {
+        return match;
+      }
+      const after = full[offset + match.length];
+      if (!after || !/\S/.test(after)) {
+        return match;
+      }
+      return `${wrap(trailing[1])}${trailing[2]}`;
+    });
+
+  // Strong first, then emphasis, so ** is not eaten as two * pairs.
+  let next = replacePaired(/\*\*([^*]+)\*\*/g, (inner) => `**${inner}**`);
+  next = next.replace(/__([^_]+)__/g, (match, content: string, offset: number, full: string) => {
+    const trailing = content.match(TRAILING_PUNCT_IN_EMPHASIS);
+    if (!trailing) {
+      return match;
+    }
+    const after = full[offset + match.length];
+    if (!after || !/\S/.test(after)) {
+      return match;
+    }
+    return `__${trailing[1]}__${trailing[2]}`;
+  });
+  return next;
+}
+
+function mapOutsideInlineCode(
+  markdown: string,
+  transform: (segment: string) => string,
+): string {
+  return markdown
+    .split(/(```[\s\S]*?```|`[^`\n]+`)/g)
+    .map((part) => {
+      if (part.startsWith("```") || (part.startsWith("`") && part.endsWith("`"))) {
+        return part;
+      }
+      return transform(part);
+    })
+    .join("");
 }
 
 export class IncrementalReportMarkdown {

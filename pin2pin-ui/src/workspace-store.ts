@@ -13,6 +13,7 @@ export class WorkspaceStore {
   error: WorkspaceLoadError | null = null;
   sourceError: string | null = null;
   uploadingSource = false;
+  deletingSourceId: string | null = null;
   readonly selectedSourceIds = new Set<string>();
 
   private readonly listeners = new Set<StoreListener>();
@@ -101,6 +102,32 @@ export class WorkspaceStore {
       await this.refresh(workspaceId);
     } catch (error) {
       this.sourceError = error instanceof Error ? error.message : "Source 重试失败。";
+      this.notify();
+    }
+  }
+
+  async deleteSource(workspaceId: string, sourceId: string): Promise<void> {
+    this.deletingSourceId = sourceId;
+    this.sourceError = null;
+    this.notify();
+    try {
+      await this.sourceAdapter.delete(workspaceId, sourceId);
+      this.selectedSourceIds.delete(sourceId);
+      if (this.snapshot) {
+        this.snapshot = {
+          ...this.snapshot,
+          sources: this.snapshot.sources.filter((source) => source.id !== sourceId),
+          workspace: {
+            ...this.snapshot.workspace,
+            sourceIds: this.snapshot.workspace.sourceIds.filter((id) => id !== sourceId),
+          },
+        };
+      }
+      await this.refresh(workspaceId);
+    } catch (error) {
+      this.sourceError = error instanceof Error ? error.message : "Source 删除失败。";
+    } finally {
+      this.deletingSourceId = null;
       this.notify();
     }
   }

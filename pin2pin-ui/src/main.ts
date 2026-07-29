@@ -37,4 +37,12 @@ if (workbench) {
   const params = new URLSearchParams(window.location.search);
   const workspaceId = params.get("workspaceId") ?? document.body.dataset.workspaceId ?? "";
   workbench.setAttribute("workspace-id", workspaceId);
+  const username = document.body.dataset.username ?? "";
+  const nickname = document.body.dataset.nickname ?? "";
+  if (username) {
+    workbench.setAttribute("username", username);
+  }
+  if (nickname) {
+    workbench.setAttribute("nickname", nickname);
+  }
 }

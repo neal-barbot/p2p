@@ -11,12 +11,22 @@ if (!scriptPath || !stylesheetPath) {
   throw new Error("Pin2Pin Vite entry assets were not found in the generated index.");
 }
 
+const cacheBust = `?v=${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
 const template = await readFile(templatePath, "utf8");
 const updated = template
-  .replace(/href="\/static\/pin2pin-v2\/assets\/pin2pin-ui[^\"]*\.css"/, `href="/static${stylesheetPath}"`)
-  .replace(/src="\/static\/pin2pin-v2\/assets\/pin2pin-ui[^\"]*\.js"/, `src="/static${scriptPath}"`);
+  .replace(
+    /href="\/static\/pin2pin-v2\/assets\/pin2pin-ui[^"]*\.css[^"]*"/,
+    `href="/static${stylesheetPath}${cacheBust}"`,
+  )
+  .replace(
+    /src="\/static\/pin2pin-v2\/assets\/pin2pin-ui[^"]*\.js[^"]*"/,
+    `src="/static${scriptPath}${cacheBust}"`,
+  );
 
-if (!updated.includes(`href="/static${stylesheetPath}"`) || !updated.includes(`src="/static${scriptPath}"`)) {
+if (
+  !updated.includes(`href="/static${stylesheetPath}${cacheBust}"`) ||
+  !updated.includes(`src="/static${scriptPath}${cacheBust}"`)
+) {
   throw new Error("Pin2Pin Thymeleaf asset references were not updated.");
 }
 

@@ -84,7 +84,8 @@ a:focus-visible {
 }
 
 .legacy-link,
-.mobile-panel-button {
+.mobile-panel-button,
+.user-menu-trigger {
   min-height: 42px;
   display: inline-flex;
   align-items: center;
@@ -101,7 +102,8 @@ a:focus-visible {
 }
 
 .legacy-link:hover,
-.mobile-panel-button:hover {
+.mobile-panel-button:hover,
+.user-menu-trigger:hover {
   color: var(--paper);
   background: var(--ink);
 }
@@ -161,7 +163,9 @@ a:focus-visible {
 
 .upload-button,
 .compare-button,
-.source-retry {
+.source-retry,
+.source-delete,
+.ghost-button {
   border: 1px solid var(--forest);
   border-radius: 9px;
   padding: 7px 10px;
@@ -173,18 +177,31 @@ a:focus-visible {
   cursor: pointer;
 }
 
+.ghost-button,
+.source-delete {
+  color: var(--forest);
+  background: transparent;
+}
+
+.source-delete {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.ghost-button:disabled,
+.source-delete:disabled,
+.compare-button:disabled,
+.upload-button:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
 .upload-button input {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
-}
-
-.compare-button:disabled,
-.upload-button:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.48;
 }
 
 .region-body {
@@ -261,6 +278,19 @@ a:focus-visible {
   background: transparent;
 }
 
+.source-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.source-actions .source-retry {
+  grid-column: auto;
+  justify-self: auto;
+}
+
 .source-error,
 .source-warning,
 .action-error {
@@ -308,6 +338,18 @@ agent-interface {
   border-radius: 10px;
   padding: 10px;
   background: #fffdf8;
+}
+
+.active-report-header,
+.artifact-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.artifact-heading-actions {
+  justify-content: flex-end;
 }
 
 .active-report markdown-block {
@@ -398,6 +440,94 @@ artifacts-panel {
   display: none;
 }
 
+.user-menu {
+  position: relative;
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  min-width: 160px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  background: var(--paper);
+  box-shadow: 0 14px 34px rgba(56, 48, 35, 0.14);
+}
+
+.user-menu-panel a,
+.user-menu-panel button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-menu-panel a:hover,
+.user-menu-panel button:hover {
+  background: var(--forest-soft);
+}
+
+.artifact-viewer-backdrop {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(28, 25, 20, 0.56);
+}
+
+.artifact-viewer {
+  width: min(1100px, 100%);
+  height: min(88vh, 100%);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 24px 64px rgba(28, 25, 20, 0.28);
+}
+
+.artifact-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 14px 18px;
+}
+
+.artifact-viewer-header strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+
+.artifact-viewer-body {
+  overflow: auto;
+  padding: 18px;
+}
+
+.artifact-viewer-body markdown-block {
+  display: block;
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
 @media (max-width: 800px) {
   .workbench {
     padding: 10px;
@@ -418,7 +548,7 @@ artifacts-panel {
   .header-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr auto auto;
   }
 
   .mobile-panel-button {
@@ -427,6 +557,10 @@ artifacts-panel {
   }
 
   .legacy-link {
+    padding-inline: 12px;
+  }
+
+  .user-menu-trigger {
     padding-inline: 12px;
   }
 
@@ -492,5 +626,15 @@ artifacts-panel {
 
   .drawer-content .pi-artifact-mount {
     min-height: 520px;
+  }
+
+  .artifact-viewer-backdrop {
+    padding: 0;
+  }
+
+  .artifact-viewer {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
   }
 }

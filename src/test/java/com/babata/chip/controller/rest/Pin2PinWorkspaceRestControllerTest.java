@@ -18,8 +18,12 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,6 +32,7 @@ class Pin2PinWorkspaceRestControllerTest {
     private SessionRepository sessionRepository;
     private MessageRepository messageRepository;
     private Pin2PinSourceRepository sourceRepository;
+    private Pin2PinSourceService sourceService;
     private MockMvc mvc;
 
     @BeforeEach
@@ -41,7 +46,7 @@ class Pin2PinWorkspaceRestControllerTest {
                 sourceRepository
         );
         when(sourceRepository.listAuthorized("ws_nssine", 7)).thenReturn(List.of());
-        Pin2PinSourceService sourceService = mock(Pin2PinSourceService.class);
+        sourceService = mock(Pin2PinSourceService.class);
         Pin2PinAgentFacadeService agentService = mock(Pin2PinAgentFacadeService.class);
         mvc = MockMvcBuilders.standaloneSetup(
                         new Pin2PinWorkspaceRestController(service, sourceService, agentService, Runnable::run)
@@ -94,6 +99,28 @@ class Pin2PinWorkspaceRestControllerTest {
         mvc.perform(get("/api/pin2pin/v2/workspaces/ws_nssine"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("authentication_required"));
+    }
+
+    @Test
+    void ownerCanDeleteAuthorizedSource() throws Exception {
+        authenticate(7);
+        doNothing().when(sourceService).delete("ws_nssine", 7, "src_17");
+
+        mvc.perform(delete("/api/pin2pin/v2/workspaces/ws_nssine/sources/src_17"))
+                .andExpect(status().isNoContent());
+
+        verify(sourceService).delete("ws_nssine", 7, "src_17");
+    }
+
+    @Test
+    void deleteReturnsForbiddenWhenSourceIsMissing() throws Exception {
+        authenticate(7);
+        doThrow(new Pin2PinSourceService.SourceForbiddenException())
+                .when(sourceService).delete("ws_nssine", 7, "src_missing");
+
+        mvc.perform(delete("/api/pin2pin/v2/workspaces/ws_nssine/sources/src_missing"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("source_forbidden"));
     }
 
     private static SessionDO workspace(Long id, Long userId, String uuid, String title) {

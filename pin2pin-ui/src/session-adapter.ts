@@ -1,3 +1,4 @@
+import { redirectToLoginIfUnauthorized } from "./auth-redirect";
 import type {
   SourceStatus,
   WorkspaceLoadError,
@@ -20,6 +21,12 @@ export class HttpSessionAdapter implements SessionAdapter {
       `/api/pin2pin/v2/workspaces/${encodeURIComponent(workspaceId)}`,
       { credentials: "same-origin" },
     );
+    if (redirectToLoginIfUnauthorized(response)) {
+      throw new WorkspaceLoadException({
+        code: "authentication_required",
+        message: "请先登录后再打开 Workspace。",
+      });
+    }
     const body: unknown = await response.json();
     if (!response.ok) {
       throw new WorkspaceLoadException(toLoadError(body, response.status));

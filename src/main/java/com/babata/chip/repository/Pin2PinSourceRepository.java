@@ -29,4 +29,8 @@ public class Pin2PinSourceRepository {
     public void updateParseState(Pin2PinSourceRecord source) {
         mapper.updateParseState(source);
     }
+
+    public boolean deleteAuthorized(String sourceId, String workspaceId, Integer userId) {
+        return mapper.deleteAuthorized(sourceId, workspaceId, Long.valueOf(userId)) > 0;
+    }
 }

@@ -15,6 +15,7 @@ import com.babata.chip.repository.ChipCompareRecordRepository;
 import com.babata.chip.repository.ChipCompareTraceRepository;
 import com.babata.chip.repository.MessageRepository;
 import com.babata.chip.repository.SessionRepository;
+import com.babata.chip.service.Pin2PinWorkspaceService;
 import com.babata.chip.repository.entity.ChipCompareRecordDO;
 import com.babata.chip.repository.entity.ChipCompareTraceDO;
 import com.babata.chip.repository.entity.UserBalanceDO;
@@ -199,7 +200,7 @@ public class ChipComparePipelineService {
 
         // 会话：QA 追问复用同一 session（history 含本次报告）
         Long sessionId = sessionRepository.createSession(Long.valueOf(userId),
-                "pin2pin compare analyze: " + request.getFileList(), UUID.randomUUID().toString());
+                buildSessionTitle(request.getChipPartNumberList()), UUID.randomUUID().toString());
         Map<String, String> fullContextFiles = buildFullContextFiles(request.getChipPartNumberList(), parsedContents);
         boolean inlineContext = shouldInlineContext(fullContextFiles);
         Map<String, String> contextFiles = inlineContext
@@ -411,7 +412,7 @@ public class ChipComparePipelineService {
         }
 
         Long sessionId = sessionRepository.createSession(Long.valueOf(userId),
-                "pin2pin compare analyze: " + request.getFileList(), UUID.randomUUID().toString());
+                buildSessionTitle(request.getChipPartNumberList()), UUID.randomUUID().toString());
         messageRepository.addMessage(sessionId, Long.valueOf(userId), "user", buildComparePrompt(request, null, null),
                 request.getModelName(), StatusEnum.VALID.getCode());
         sendStream(emitter, "session", String.valueOf(sessionId), false);
@@ -890,6 +891,14 @@ public class ChipComparePipelineService {
         if (size < minChipCount || size > maxChipCount) {
             throw new IllegalArgumentException("chip count must be between " + minChipCount + " and " + maxChipCount);
         }
+    }
+
+    /** 生成对话 session 标题，e.g. "ADI-LTC1042 vs ADI-AD7606" */
+    private static String buildSessionTitle(List<String> chipPartNumbers) {
+        if (chipPartNumbers == null || chipPartNumbers.isEmpty()) {
+            return Pin2PinWorkspaceService.DEFAULT_WORKSPACE_TITLE;
+        }
+        return String.join(" vs ", chipPartNumbers);
     }
 
     private boolean isSuper(UserContext userContext) {
