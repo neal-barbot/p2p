@@ -324,6 +324,15 @@ agent-interface {
   display: block;
   min-height: 0;
   height: 100%;
+  /* 15px — matches Claude.ai message text size */
+  font-size: 0.9375rem;
+  --text-xs: 0.703rem;
+  --text-sm: 0.82rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.055rem;
+  --text-xl: 1.172rem;
+  --text-2xl: 1.406rem;
+  --text-3xl: 1.758rem;
   --background: 42 33% 98%;
   --foreground: 43 11% 12%;
 }
