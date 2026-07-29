@@ -32,7 +32,29 @@ printf 'Checking Pin2Pin deployment at %s\n' "$base_url"
 check_url '/login' '^(200|301|302|303|307|308)$'
 check_url '/chip/compare-v2' '^(200|301|302|303|307|308)$'
 check_url '/static/pin2pin-v2/index.html' '^200$'
-check_url '/static/pin2pin-v2/assets/pin2pin-ui.js' '^200$'
+
+index_html=""
+if ! index_html="$($curl_bin --silent --show-error --fail \
+  --connect-timeout 5 --max-time 15 \
+  "$base_url/static/pin2pin-v2/index.html")"; then
+  printf 'FAIL  could not inspect the generated Pin2Pin entry asset\n' >&2
+  failures=$((failures + 1))
+else
+  script_path="$(
+    printf '%s' "$index_html" \
+      | sed -n 's/.*src="\([^"]*\/pin2pin-ui\.[^"]*\.js\)".*/\1/p' \
+      | head -n 1
+  )"
+  if [[ "$script_path" == /pin2pin-v2/* ]]; then
+    script_path="/static$script_path"
+  fi
+  if [[ "$script_path" == /static/pin2pin-v2/assets/pin2pin-ui.*.js ]]; then
+    check_url "$script_path" '^200$'
+  else
+    printf 'FAIL  generated Pin2Pin entry asset was not found in index.html\n' >&2
+    failures=$((failures + 1))
+  fi
+fi
 
 if command -v docker >/dev/null 2>&1 && [[ -f docker-compose.yml || -f compose.yml || -f compose.yaml ]]; then
   printf '\nContainer state (informational):\n'
