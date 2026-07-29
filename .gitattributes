@@ -1,0 +1,4 @@
+# Vite bundles may contain significant trailing spaces inside generated
+# multiline JavaScript literals. Keep whitespace checks enabled everywhere
+# else while treating these build artifacts as opaque generated output.
+src/main/resources/static/pin2pin-v2/assets/pin2pin-ui.*.js -whitespace

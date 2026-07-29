@@ -163,14 +163,18 @@ Run:
 ```bash
 if git grep -n -E \
   'BEGIN (RSA )?PRIVATE KEY|gho_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}' \
-  -- . ':!docs/superpowers/plans/2026-07-28-pin2pin-release-candidate-integration.md'
+  -- . \
+  ':!docs/superpowers/plans/2026-07-28-pin2pin-release-candidate-integration.md' \
+  ':!src/main/resources/static/js/jsencrypt.min.js'
 then
   printf 'Tracked secret-like material found; stop before push.\n' >&2
   exit 1
 fi
 ```
 
-Expected: no matches and exit code 0.
+`jsencrypt.min.js` is excluded because that vendored library contains the
+literal PEM header as part of its key-export implementation; it does not
+contain a committed private key. Expected: no other matches and exit code 0.
 
 - [ ] **Step 3: Verify the PyMuPDF4LLM contract is internally consistent**
 
