@@ -726,9 +726,16 @@ function sourceStatusLabel(status: SourceStatus): string {
 }
 
 function displayWorkspaceTitle(title: string): string {
-  return title.trim().toLowerCase() === "ns800rt replacement study"
-    ? "Pin2Pin comparison study"
-    : title;
+  const trimmed = title.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "ns800rt replacement study") {
+    return "Pin2Pin comparison study";
+  }
+  // Legacy pipeline wrote storage keys into session.title — never show those.
+  if (lower.startsWith("pin2pin compare analyze:") || /\/src_[a-f0-9]+\.pdf/i.test(trimmed)) {
+    return "Pin2Pin comparison study";
+  }
+  return trimmed || "Pin2Pin comparison study";
 }
 
 function sourceIssueLabel(code: string): string {

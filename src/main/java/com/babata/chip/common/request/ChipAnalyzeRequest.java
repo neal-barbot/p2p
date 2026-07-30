@@ -13,6 +13,8 @@ public class ChipAnalyzeRequest {
     private String systemPrompt;
     private String userPrompt;
     private String language;  // 新增语言字段
+    /** Optional existing Workspace/session id. When set, compare reuses it instead of creating a new session. */
+    private Long sessionId;
 
     public List<String> getChipPartNumberList() {
         return chipPartNumberList;
@@ -92,5 +94,13 @@ public class ChipAnalyzeRequest {
 
     public void setLanguage(String language) {
         this.language = language;
+    }
+
+    public Long getSessionId() {
+        return sessionId;
+    }
+
+    public void setSessionId(Long sessionId) {
+        this.sessionId = sessionId;
     }
 }

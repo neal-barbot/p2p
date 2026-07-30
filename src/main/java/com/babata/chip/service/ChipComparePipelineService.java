@@ -18,6 +18,7 @@ import com.babata.chip.repository.SessionRepository;
 import com.babata.chip.service.Pin2PinWorkspaceService;
 import com.babata.chip.repository.entity.ChipCompareRecordDO;
 import com.babata.chip.repository.entity.ChipCompareTraceDO;
+import com.babata.chip.repository.entity.SessionDO;
 import com.babata.chip.repository.entity.UserBalanceDO;
 import com.babata.chip.util.FileMd5Util;
 import jakarta.annotation.Resource;
@@ -47,6 +48,7 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -198,9 +200,8 @@ public class ChipComparePipelineService {
         long t2 = System.currentTimeMillis();
         log.info("analyze parsed, pdf_ms={}", (t2 - t1));
 
-        // 会话：QA 追问复用同一 session（history 含本次报告）
-        Long sessionId = sessionRepository.createSession(Long.valueOf(userId),
-                buildSessionTitle(request.getChipPartNumberList()), UUID.randomUUID().toString());
+        // 会话：v2 Workspace 传入 sessionId 时复用；否则新建（旧版 /chip/compare 行为）
+        Long sessionId = resolveOrCreateSession(userId, request);
         Map<String, String> fullContextFiles = buildFullContextFiles(request.getChipPartNumberList(), parsedContents);
         boolean inlineContext = shouldInlineContext(fullContextFiles);
         Map<String, String> contextFiles = inlineContext
@@ -411,12 +412,11 @@ public class ChipComparePipelineService {
             }
         }
 
-        Long sessionId = sessionRepository.createSession(Long.valueOf(userId),
-                buildSessionTitle(request.getChipPartNumberList()), UUID.randomUUID().toString());
-        messageRepository.addMessage(sessionId, Long.valueOf(userId), "user", buildComparePrompt(request, null, null),
+        Long sessionId = resolveOrCreateSession(userContext.getUserid(), request);
+        messageRepository.addMessage(sessionId, Long.valueOf(userContext.getUserid()), "user", buildComparePrompt(request, null, null),
                 request.getModelName(), StatusEnum.VALID.getCode());
         sendStream(emitter, "session", String.valueOf(sessionId), false);
-        Long assistantMessageId = messageRepository.addMessage(sessionId, Long.valueOf(userId), "assistant",
+        Long assistantMessageId = messageRepository.addMessage(sessionId, Long.valueOf(userContext.getUserid()), "assistant",
                 cached.getResult(), request.getModelName(), StatusEnum.VALID.getCode());
         sendStream(emitter, "report_start", "", false);
         sendStream(emitter, "text_delta", cached.getResult(), false);
@@ -899,6 +899,26 @@ public class ChipComparePipelineService {
             return Pin2PinWorkspaceService.DEFAULT_WORKSPACE_TITLE;
         }
         return String.join(" vs ", chipPartNumbers);
+    }
+
+    /**
+     * Reuse an authorized Workspace session when {@code request.sessionId} is set;
+     * otherwise create a new session (legacy compare entrypoints).
+     */
+    private Long resolveOrCreateSession(Integer userId, ChipAnalyzeRequest request) {
+        String title = buildSessionTitle(request.getChipPartNumberList());
+        Long requestedId = request.getSessionId();
+        if (requestedId != null && requestedId > 0) {
+            SessionDO existing = sessionRepository.getSessionById(requestedId);
+            if (existing != null && Objects.equals(existing.getUserId(), Long.valueOf(userId))) {
+                if (!Objects.equals(existing.getTitle(), title)) {
+                    existing.setTitle(title);
+                    sessionRepository.updateSession(existing);
+                }
+                return existing.getId();
+            }
+        }
+        return sessionRepository.createSession(Long.valueOf(userId), title, UUID.randomUUID().toString());
     }
 
     private boolean isSuper(UserContext userContext) {

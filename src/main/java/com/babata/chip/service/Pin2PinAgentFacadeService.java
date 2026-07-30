@@ -77,7 +77,7 @@ public class Pin2PinAgentFacadeService {
             throw new InvalidAgentRequestException("comparison_required");
         }
         validateRequestId(request.requestId());
-        workspaceService.requireAuthorizedSession(workspaceId, userContext.getUserid());
+        SessionDO workspace = workspaceService.requireAuthorizedSession(workspaceId, userContext.getUserid());
         List<Pin2PinSourceService.ResolvedSource> sources =
                 sourceService.resolveUsableSources(workspaceId, userContext.getUserid(), request.sources());
         if (sources.size() < 2) {
@@ -85,6 +85,7 @@ public class Pin2PinAgentFacadeService {
         }
 
         ChipAnalyzeRequest legacy = new ChipAnalyzeRequest();
+        legacy.setSessionId(workspace.getId());
         legacy.setFileList(sources.stream().map(Pin2PinSourceService.ResolvedSource::storageKey).toList());
         legacy.setChipPartNumberList(sources.stream().map(Pin2PinSourceService.ResolvedSource::chipPartNumber).toList());
         legacy.setParseRevisionIdList(sources.stream().map(Pin2PinSourceService.ResolvedSource::parseRevisionId).toList());
